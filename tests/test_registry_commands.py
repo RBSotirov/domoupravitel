@@ -107,3 +107,39 @@ def test_seed_demo_idempotent_and_100(db):
 def test_seed_demo_force_then_check_registry_ok(db):
     call_command("seed_demo", "--force")
     call_command("check_registry")
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_billing_idempotent_and_generates(db):
+    from apps.billing.models import Charge, ChargeType, Fund
+
+    call_command("seed_demo")
+    call_command("seed_demo")
+    assert Fund.objects.count() == 3
+    assert ChargeType.objects.count() == 4
+    for charge_type in ChargeType.objects.all():
+        charge_type.full_clean()
+
+    call_command("generate_charges", "2026-01")
+    call_command("generate_charges", "2026-02")
+
+    def total(period_month, **filters):
+        qs = Charge.objects.filter(period__month=period_month, **filters)
+        return sum((c.amount for c in qs), Decimal("0"))
+
+    def of(prefix, month=1):
+        return Charge.objects.filter(period__month=month, charge_type__name__startswith=prefix)
+
+    assert of("Поддръжка").count() == 12
+    assert of("Асансьор").count() == 10
+    assert total(1, charge_type__name__startswith="Асансьор") == Decimal("40.00")
+    roof = {c.unit.number: c.amount for c in of("Ремонт")}
+    assert sum(roof.values()) == Decimal("1200.00")
+    assert (roof["1"], roof["М1"], roof["Г1"]) == (
+        Decimal("102.00"),
+        Decimal("144.00"),
+        Decimal("36.00"),
+    )
+    assert total(1) == Decimal("1396.00")
+    assert not of("Ремонт", 2).exists()
+    assert total(2) == Decimal("196.00")
