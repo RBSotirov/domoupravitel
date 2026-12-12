@@ -38,3 +38,53 @@ def load_settings(monkeypatch):
         return module
 
     return load
+
+
+@pytest.fixture
+def building(db):
+    from apps.registry.models import Building
+
+    return Building.objects.create(name="Тестов блок", address="ул. Примерна 1, Тестов град")
+
+
+@pytest.fixture
+def entrance(building):
+    from apps.registry.models import Entrance
+
+    return Entrance.objects.create(building=building, name="А")
+
+
+@pytest.fixture
+def make_unit(entrance):
+    from decimal import Decimal
+
+    from apps.registry.models import Unit
+
+    counter = iter(range(1, 10_000))
+
+    def make(share="1.0000", **kwargs):
+        defaults = {
+            "entrance": entrance,
+            "number": str(next(counter)),
+            "floor": 1,
+            "kind": Unit.Kind.APARTMENT,
+            "area_m2": Decimal("50.00"),
+            "ideal_share_pct": Decimal(share),
+        }
+        return Unit.objects.create(**{**defaults, **kwargs})
+
+    return make
+
+
+@pytest.fixture
+def make_person(db):
+    from apps.registry.models import Person
+
+    counter = iter(range(1, 10_000))
+
+    def make(**kwargs):
+        n = next(counter)
+        defaults = {"full_name": f"Иван Тестов {n}", "email": f"test{n}@example.com"}
+        return Person.objects.create(**{**defaults, **kwargs})
+
+    return make
