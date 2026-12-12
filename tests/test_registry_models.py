@@ -7,9 +7,10 @@ from django.db import IntegrityError, transaction
 from apps.registry.models import Entrance, Occupancy, Person, Unit
 
 D = date
+DEFAULT_START = D(2026, 1, 1)
 
 
-def occ(unit, person, role="owner", start=D(2026, 1, 1), end=None, **kwargs):
+def occ(unit, person, role="owner", start=DEFAULT_START, end=None, **kwargs):
     return Occupancy(unit=unit, person=person, role=role, valid_from=start, valid_to=end, **kwargs)
 
 

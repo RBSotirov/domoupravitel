@@ -44,7 +44,7 @@ def test_import_units_command_errors(building, entrance, tmp_path, capsys):
     assert Unit.objects.count() == 0
 
 
-def test_import_units_command_missing_building(tmp_path):
+def test_import_units_command_missing_building(db, tmp_path):
     with pytest.raises(CommandError, match="Няма сграда с id 999"):
         call_command("import_units", 999, csv_file(tmp_path, HEADER))
 

@@ -199,9 +199,7 @@ def _write(
     default_entrance: str | None,
 ) -> None:
     # Lock the entrances so the default resolved during validation cannot change underneath us.
-    entrances = {
-        e.name: e for e in Entrance.objects.select_for_update().filter(building=building)
-    }
+    entrances = {e.name: e for e in Entrance.objects.select_for_update().filter(building=building)}
     if any(row.defaulted for row in rows) and set(entrances) != {default_entrance}:
         raise _RaceError
     for name in dict.fromkeys(row.entrance for row in rows):

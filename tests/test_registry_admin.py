@@ -74,9 +74,7 @@ def test_import_view_staff_without_perms_403(client, building, django_user_model
 
 
 def test_import_view_preview_does_not_write(admin_client, building, entrance):
-    response = admin_client.post(
-        import_url(building), {"action": "preview", "file": upload(GOOD)}
-    )
+    response = admin_client.post(import_url(building), {"action": "preview", "file": upload(GOOD)})
     assert response.status_code == 200
     assert "Потвърди импорта" in response.content.decode()
     assert Unit.objects.count() == 0

@@ -51,7 +51,5 @@ def ideal_share_report(building: Building) -> IdealShareReport:
 def units_without_owner(building: Building, on_date: date) -> list[Unit]:
     owned = Occupancy.objects.owners().active_on(on_date).filter(unit=OuterRef("pk"))
     return list(
-        _share_units(building, active=True)
-        .filter(~Exists(owned))
-        .select_related("entrance")
+        _share_units(building, active=True).filter(~Exists(owned)).select_related("entrance")
     )
