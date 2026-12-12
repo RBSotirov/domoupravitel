@@ -33,3 +33,19 @@ docker compose exec app python manage.py createsuperuser
 
 Всички настройки идват от environment variables, вижте `.env.example`. TLS и HSTS
 се настройват от бъдещия reverse proxy.
+
+## Регистър
+
+Сгради, входове, обекти, лица и кой какъв е в кой обект (`apps/registry`) се въвеждат от
+Django admin.
+
+```bash
+python manage.py import_units <building_id> обекти.csv [--dry-run]   # вж. docs/units-import.md
+python manage.py check_registry
+DJANGO_DEBUG=1 python manage.py seed_demo
+```
+
+- `check_registry`: изход 0, ако идеалните части на всяка сграда са 100% (±0.0010) и всеки
+  активен обект има собственик днес; иначе изход 1. Празна база също е изход 0.
+- `seed_demo`: само за разработка (`DJANGO_DEBUG=1`, иначе отказва без `--force`);
+  създава фалшив „Демо блок“ и е идемпотентна. Не се пуска на production.

@@ -1,0 +1,63 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'change' original.pk|admin_urlquote %}">{{ original }}</a>
+  &rsaquo; Импорт на обекти от CSV
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <h1>Импорт на обекти от CSV – {{ original }}</h1>
+
+  {% if errors %}
+    <p class="errornote">Импортът е отказан: {{ errors|length }} грешки. Нищо не е записано.</p>
+    <table>
+      <thead><tr><th>Ред</th><th>Поле</th><th>Съобщение</th></tr></thead>
+      <tbody>
+      {% for error in errors %}
+        <tr><td>{{ error.line }}</td><td>{{ error.field|default:"" }}</td><td>{{ error.message }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  {% if result %}
+    <h2>Преглед (нищо още не е записано)</h2>
+    <ul>
+      <li>Нови обекти: {{ result.created }}</li>
+      <li>Обновени: {{ result.updated }}</li>
+      <li>Без промяна: {{ result.unchanged }}</li>
+      {% if result.entrances_created %}
+        <li>Нови входове: {{ result.entrances_created|join:", " }}</li>
+      {% endif %}
+    </ul>
+    {% if result.inactive_touched %}
+      <p class="warning">Внимание: ще бъдат обновени неактивни обекти: {{ result.inactive_touched|join:", " }}</p>
+    {% endif %}
+    <p>
+      Идеални части след импорта: {{ result.share_report.total }} %
+      (разлика {{ result.share_report.diff }})
+      {% if result.share_report.ok %}✓{% else %}⚠{% endif %}
+    </p>
+    <form method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <input type="hidden" name="payload" value="{{ payload }}">
+      <input type="submit" class="default" value="Потвърди импорта">
+    </form>
+  {% else %}
+    <form method="post" action="" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="preview">
+      {{ form.as_p }}
+      <input type="submit" class="default" value="Преглед">
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

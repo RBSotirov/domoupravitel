@@ -1,0 +1,109 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import override_settings
+
+from apps.registry.models import Building, Occupancy, Person, Unit
+from apps.registry.reports import ideal_share_report
+
+HEADER = "entrance,number,floor,kind,area_m2,ideal_share_pct,residents_count\n"
+
+
+def csv_file(tmp_path, text):
+    path = tmp_path / "units.csv"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def test_import_units_command(building, entrance, tmp_path, capsys):
+    path = csv_file(tmp_path, HEADER + "А,1,1,apartment,50,100,0\n")
+    call_command("import_units", building.pk, path)
+    assert Unit.objects.count() == 1
+    assert "Идеални части: 100.0000 %" in capsys.readouterr().out
+
+
+def test_import_units_command_dry_run(building, entrance, tmp_path, capsys):
+    call_command(
+        "import_units",
+        building.pk,
+        csv_file(tmp_path, HEADER + "А,1,1,apartment,50,100,0\n"),
+        "--dry-run",
+    )
+    assert Unit.objects.count() == 0
+    assert "dry-run" in capsys.readouterr().out
+
+
+def test_import_units_command_errors(building, entrance, tmp_path, capsys):
+    path = csv_file(tmp_path, HEADER + "А,1,x,apartment,50,100,0\n")
+    with pytest.raises(CommandError, match="Нищо не е записано"):
+        call_command("import_units", building.pk, path)
+    assert "ред 2, поле floor" in capsys.readouterr().err
+    assert Unit.objects.count() == 0
+
+
+def test_import_units_command_missing_building(db, tmp_path):
+    with pytest.raises(CommandError, match="Няма сграда с id 999"):
+        call_command("import_units", 999, csv_file(tmp_path, HEADER))
+
+
+def test_import_units_command_missing_file(building, tmp_path):
+    with pytest.raises(CommandError):
+        call_command("import_units", building.pk, str(tmp_path / "nope.csv"))
+
+
+def test_check_registry_no_buildings(db, capsys):
+    call_command("check_registry")
+    assert "Няма въведени сгради." in capsys.readouterr().out
+
+
+def owned(unit, person):
+    Occupancy.objects.create(unit=unit, person=person, role="owner", valid_from=date(2000, 1, 1))
+
+
+def test_check_registry_ok_exit_0(building, make_unit, make_person):
+    owned(make_unit("100.0000"), make_person())
+    call_command("check_registry")
+
+
+def test_check_registry_share_off_fails(building, make_unit, make_person):
+    owned(make_unit("90.0000"), make_person())
+    with pytest.raises(CommandError):
+        call_command("check_registry")
+
+
+def test_check_registry_unit_without_owner_fails(building, make_unit):
+    make_unit("100.0000")
+    with pytest.raises(CommandError):
+        call_command("check_registry")
+
+
+def test_check_registry_inactive_unit_without_owner_ok(building, make_unit, make_person):
+    owned(make_unit("100.0000"), make_person())
+    make_unit("0.0000", is_active=False)
+    call_command("check_registry")
+
+
+def test_seed_demo_refuses_without_debug(db):
+    with override_settings(DEBUG=False), pytest.raises(CommandError):
+        call_command("seed_demo")
+    assert Building.objects.count() == 0
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_idempotent_and_100(db):
+    call_command("seed_demo")
+    counts = (Unit.objects.count(), Person.objects.count(), Occupancy.objects.count())
+    call_command("seed_demo")
+    assert (Unit.objects.count(), Person.objects.count(), Occupancy.objects.count()) == counts
+    assert counts[0] == 12
+    report = ideal_share_report(Building.objects.get(name="Демо блок"))
+    assert report.total == Decimal("100.0000")
+
+
+@override_settings(DEBUG=False)
+def test_seed_demo_force_then_check_registry_ok(db):
+    call_command("seed_demo", "--force")
+    call_command("check_registry")
