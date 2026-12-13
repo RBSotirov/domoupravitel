@@ -1,0 +1,15 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+{% if perms.payments.view_payment %}
+<div class="module">
+  <h2>Плащания</h2>
+  <p>
+    <a href="{% url 'admin:payments_payment_dashboard' %}">Табло</a> |
+    <a href="{% url 'admin:payments_payment_debtors' %}">Длъжници</a> |
+    <a href="{% url 'admin:payments_payment_balance' %}">Баланс на обект</a>
+  </p>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Извлечение за обект {{ statement.unit }}{% endblock %}
+
+{% block body %}
+  <h1>Извлечение за обект (по чл. 38 ЗУЕС)</h1>
+  <p>Сграда: {{ statement.building.name }}, {{ statement.building.address }}</p>
+  <p>Обект: {{ statement.unit }}</p>
+  <p>Собственици към {{ statement.as_of|date:"d.m.Y" }}: {{ statement.owners|join:", "|default:"—" }}</p>
+  {% include "payments/includes/statement_table.html" %}
+{% endblock %}

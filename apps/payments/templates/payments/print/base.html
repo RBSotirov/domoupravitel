@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}{% endblock %}</title>
+  <style>
+    @page { size: {% block page_size %}A4{% endblock %}; margin: 12mm; }
+    body { font-family: sans-serif; font-size: 12pt; color: #000; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #444; padding: 3px 6px; text-align: left; vertical-align: top; }
+    .num { text-align: right; }
+    .meta { font-size: 9pt; color: #333; }
+    .stamp { font-size: 28pt; font-weight: bold; color: #b00; border: 4px solid #b00;
+             display: inline-block; padding: 4px 16px; transform: rotate(-6deg); }
+    .sign { margin-top: 24mm; display: flex; justify-content: space-between; }
+    .sign div { width: 45%; border-top: 1px solid #000; padding-top: 2px; }
+  </style>
+</head>
+<body>
+  <p class="meta">Справката е генерирана на {{ generated_on|date:"d.m.Y" }}</p>
+  {% block body %}{% endblock %}
+</body>
+</html>

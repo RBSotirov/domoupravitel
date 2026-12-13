@@ -1,0 +1,30 @@
+<table>
+  <thead>
+    <tr><th>Дата</th><th>Описание</th><th>Начислено</th><th>Платено</th><th>Салдо</th></tr>
+  </thead>
+  <tbody>
+    {% for line in statement.lines %}
+      <tr>
+        <td>{{ line.date|date:"d.m.Y" }}</td>
+        <td>
+          {{ line.text }}
+          {% if line.allocations %}
+            <ul>{% for text, amount in line.allocations %}<li>{{ text }}: {{ amount }} €</li>{% endfor %}</ul>
+          {% endif %}
+        </td>
+        <td>{% if line.debit %}{{ line.debit }} €{% endif %}</td>
+        <td>{% if line.credit %}{{ line.credit }} €{% endif %}</td>
+        <td>{{ line.running }} €</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Няма записи.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th colspan="2">Начислено / платено</th><th>{{ statement.balance.charged }} €</th><th>{{ statement.balance.paid }} €</th><th></th></tr>
+    <tr><th colspan="4">Аванс</th><td>{{ statement.balance.advance }} €</td></tr>
+    <tr><th colspan="4">Дължимо</th><td>{{ statement.balance.due }} €</td></tr>
+    <tr><th colspan="4">Просрочено</th><td>{{ statement.balance.overdue }} €</td></tr>
+    <tr><th colspan="4">Крайно салдо (положително = дълг, отрицателно = аванс)</th><td>{{ statement.final_saldo }} €</td></tr>
+  </tfoot>
+</table>

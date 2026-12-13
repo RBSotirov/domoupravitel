@@ -33,6 +33,7 @@ OWNERS = [
     ("Анна Демова", "anna@example.com"),
 ]
 VALID_FROM = date(2026, 1, 1)
+CENT = D("0.01")
 
 
 # (name, amount_mode, method, amount, frequency, fund, scope extras, due)
@@ -82,6 +83,65 @@ def seed_billing(building):
                 **extra,
             },
         )
+
+
+def seed_payments(building, write):
+    from apps.billing.models import Charge, Period
+    from apps.billing.services import BillingError, generate_charges
+    from apps.payments.models import Payment, PaymentMethod
+    from apps.payments.services import PaymentError, cancel_payment, record_payment
+
+    for month in (1, 2):
+        try:
+            generate_charges(building, Period(year=2026, month=month), dry_run=False)
+        except BillingError as exc:
+            write(f"Начисляване 2026-{month:02d} пропуснато: {exc}")
+
+    def total(unit, months):
+        charges = Charge.objects.filter(unit=unit, period__year=2026, period__month__in=months)
+        return sum((c.amount for c in charges), D("0.00"))
+
+    def get_unit(entrance, number):
+        return Unit.objects.get(entrance__building=building, entrance__name=entrance, number=number)
+
+    def pay(unit, note, amount, paid_on, method):
+        if Payment.objects.filter(unit=unit, note=note).exists():
+            return None
+        owner = unit.owners_on(paid_on).first()
+        payment = Payment(
+            building=building,
+            unit=unit,
+            paid_on=paid_on,
+            amount=amount,
+            method=method,
+            payer_name=owner.full_name if owner else "",
+            note=note,
+        )
+        try:
+            return record_payment(payment, user=None)
+        except PaymentError as exc:
+            write(f"Плащане „{note}“ пропуснато: {exc}")
+            return None
+
+    first = get_unit("А", "1")
+    second = get_unit("А", "2")
+    third = get_unit("А", "3")
+    fourth = get_unit("А", "4")
+    cash_unit = get_unit("Б", "6")
+    pay(first, "Демо: пълно", total(first, [1]), date(2026, 2, 5), PaymentMethod.BANK)
+    half = (total(second, [1]) / 2).quantize(CENT)
+    pay(second, "Демо: частично", half, date(2026, 2, 5), PaymentMethod.OTHER)
+    advance = total(third, [1, 2]) + D("50.00")
+    pay(third, "Демо: аванс", advance, date(2026, 2, 6), PaymentMethod.BANK)
+    pay(cash_unit, "Демо: в брой", total(cash_unit, [1]), date(2026, 2, 7), PaymentMethod.CASH)
+    wrong = pay(fourth, "Демо: анулирано", D("20.00"), date(2026, 2, 8), PaymentMethod.BANK)
+    if wrong is None:
+        wrong = Payment.objects.filter(unit=fourth, note="Демо: анулирано").first()
+    if wrong is not None and not wrong.is_cancelled:
+        try:
+            cancel_payment(wrong, user=None, reason="Демо: грешно въведено")
+        except PaymentError as exc:
+            write(f"Анулиране пропуснато: {exc}")
 
 
 class Command(BaseCommand):
@@ -137,4 +197,5 @@ class Command(BaseCommand):
                 valid_from=VALID_FROM,
             )
             seed_billing(building)
+            seed_payments(building, self.stdout.write)
         self.stdout.write(f"Демо данни: {building} ({len(units)} обекта).")

@@ -1,0 +1,27 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Длъжници към {{ as_of|date:"d.m.Y" }}{% endblock %}
+
+{% block body %}
+  <h1>Длъжници – {{ building.name }}</h1>
+  <p>Към {{ as_of|date:"d.m.Y" }}</p>
+  <table>
+    <thead>
+      <tr><th>Обект</th><th>Собственици</th><th class="num">Просрочена сума</th><th>Най-стар падеж</th><th>Дни закъснение</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.balance.unit }}</td>
+          <td>{{ row.owners|join:", " }}</td>
+          <td class="num">{{ row.balance.overdue }} €</td>
+          <td>{{ row.balance.oldest_unpaid_due|date:"d.m.Y" }}</td>
+          <td>{{ row.balance.days_late }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Няма длъжници.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="2">Общо</th><th class="num">{{ total }} €</th><th colspan="2"></th></tr></tfoot>
+  </table>
+{% endblock %}
