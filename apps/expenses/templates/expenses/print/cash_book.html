@@ -1,0 +1,9 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Книга на приходите и разходите{% endblock %}
+
+{% block body %}
+  <h1>Книга на приходите и разходите – {{ book.building.name }}</h1>
+  <p>От {{ book.date_from|date:"d.m.Y" }} до {{ book.date_to|date:"d.m.Y" }}</p>
+  {% include "expenses/includes/cash_book_table.html" %}
+{% endblock %}

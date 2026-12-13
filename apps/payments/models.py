@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -7,6 +9,11 @@ from django.utils import timezone
 
 from apps.billing.models import MONEY, Charge
 from apps.registry.models import Building, Person, Unit
+
+
+def allocation_date(paid_on: date, period_year: int, period_month: int) -> date:
+    """The day money reaches a fund: the payment date, or the first day of a later period."""
+    return max(paid_on, date(period_year, period_month, 1))
 
 
 class PaymentMethod(models.TextChoices):
@@ -152,6 +159,7 @@ class PaymentAllocation(models.Model):
         verbose_name="задължение",
     )
     amount = models.DecimalField("сума", **MONEY)
+    allocated_on = models.DateField("дата на разпределяне")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -169,6 +177,12 @@ class PaymentAllocation(models.Model):
 
     def __str__(self) -> str:
         return f"{self.payment_id} → {self.charge_id}: {self.amount} €"
+
+    def save(self, *args, **kwargs):
+        if self.allocated_on is None:
+            period = self.charge.period
+            self.allocated_on = allocation_date(self.payment.paid_on, period.year, period.month)
+        super().save(*args, **kwargs)
 
 
 class ReceiptSettings(models.Model):

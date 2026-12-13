@@ -7,7 +7,6 @@ from apps.payments.balances import (
     building_balances,
     dashboard,
     debtors,
-    fund_collections,
     unit_balance,
     unit_statement,
 )
@@ -77,39 +76,6 @@ def test_cancelled_payment_not_counted(make_unit, make_charge, make_charge_type,
     assert (balance.paid, balance.advance, balance.due) == (D("0.00"), D("0.00"), D("10.00"))
 
 
-def test_fund_collections_sum_to_paid(make_unit, make_charge, make_charge_type, make_payment):
-    unit = make_unit()
-    t1, t2 = make_charge_type(), make_charge_type()
-    make_charge(unit, (2026, 1), t1, D("100.00"), date(2026, 1, 10))
-    make_charge(unit, (2026, 1), t2, D("50.00"), date(2026, 1, 20))
-    make_payment(unit, D("120.00"), date(2026, 1, 25))  # t1 100, t2 20
-    report = fund_collections(unit.entrance.building, date(2026, 1, 1), date(2026, 1, 31))
-    amounts = {row.fund.pk: (row.period_amount, row.total_amount) for row in report.rows}
-    assert amounts == {
-        t1.fund.pk: (D("100.00"), D("100.00")),
-        t2.fund.pk: (D("20.00"), D("20.00")),
-    }
-    assert report.unallocated_period == D("0.00")
-    assert report.paid_period == D("120.00")
-
-
-def test_unallocated_advance_separate(make_unit, make_charge, make_charge_type, make_payment):
-    unit = make_unit()
-    t1, t2 = make_charge_type(), make_charge_type()
-    make_charge(unit, (2026, 1), t1, D("100.00"), date(2026, 1, 10))
-    make_charge(unit, (2026, 1), t2, D("50.00"), date(2026, 1, 20))
-    make_payment(unit, D("120.00"), date(2026, 1, 25))
-    make_payment(unit, D("60.00"), date(2026, 2, 10))  # t2 30, advance 30
-    report = fund_collections(unit.entrance.building, date(2026, 2, 1), date(2026, 2, 28))
-    amounts = {row.fund.pk: (row.period_amount, row.total_amount) for row in report.rows}
-    assert amounts[t1.fund.pk] == (D("0.00"), D("100.00"))
-    assert amounts[t2.fund.pk] == (D("30.00"), D("50.00"))
-    assert (report.paid_period, report.unallocated_period) == (D("60.00"), D("30.00"))
-    assert (report.paid_total, report.unallocated_total) == (D("180.00"), D("30.00"))
-    funds = sum((row.period_amount for row in report.rows), D("0.00"))
-    assert funds + report.unallocated_period == report.paid_period
-
-
 def test_debtors_overdue_vs_date(make_unit, make_charge, make_charge_type):
     unit = make_unit()
     make_charge(unit, (2026, 2), make_charge_type(), D("12.34"), date(2026, 2, 10))
@@ -157,20 +123,89 @@ def test_dashboard_matches_balances(
     make_payment(u1, D("50.00"), date(2026, 2, 12))
     building = u1.entrance.building
     report = dashboard(building, 2026, 2, fixed_today)
-    assert (report.charged, report.collected) == (D("200.00"), D("50.00"))
-    assert report.rate_pct == D("25.0")
+    assert (report.charged, report.paid_for_period, report.receipts) == (
+        D("200.00"),
+        D("50.00"),
+        D("50.00"),
+    )
+    assert report.paid_for_period_pct == D("25.0")
     rows = [b for b in building_balances(building, date(2026, 2, 28)) if b.overdue > 0]
     assert report.debtors_count == len(rows) == 2
     assert report.overdue_total == sum((b.overdue for b in rows), D("0.00")) == D("150.00")
-    assert report.funds.paid_period == report.collected
-    assert dashboard(building, 2026, 5, fixed_today).rate_pct is None
+    assert report.receipts == report.report.receipts
+    assert dashboard(building, 2026, 5, fixed_today).paid_for_period_pct is None
 
 
-def test_dashboard_rate_half(make_unit, make_charge, make_charge_type, make_payment, fixed_today):
+def test_dashboard_paid_for_period_half(
+    make_unit, make_charge, make_charge_type, make_payment, fixed_today
+):
     unit = make_unit()
     make_charge(unit, (2026, 2), make_charge_type(), D("100.00"), date(2026, 2, 10))
     make_payment(unit, D("50.00"), date(2026, 2, 12))
-    assert dashboard(unit.entrance.building, 2026, 2, fixed_today).rate_pct == D("50.0")
+    report = dashboard(unit.entrance.building, 2026, 2, fixed_today)
+    assert report.paid_for_period_pct == D("50.0")
+
+
+@pytest.mark.parametrize(
+    ("charge", "payments", "paid_for_period", "pct", "receipts"),
+    [
+        (D("100.00"), [D("50.00")], D("50.00"), D("50.0"), D("50.00")),  # partial
+        (D("100.00"), [D("100.00")], D("100.00"), D("100.0"), D("100.00")),  # exact
+        (D("100.00"), [D("130.00")], D("100.00"), D("100.0"), D("130.00")),  # overpay: capped
+        (None, [D("40.00")], D("0.00"), None, D("40.00")),  # no charges: no percentage
+    ],
+)
+def test_dashboard_two_collection_numbers(
+    make_unit,
+    make_charge,
+    make_charge_type,
+    make_payment,
+    fixed_today,
+    charge,
+    payments,
+    paid_for_period,
+    pct,
+    receipts,
+):
+    unit = make_unit()
+    if charge is not None:
+        make_charge(unit, (2026, 2), make_charge_type(), charge, date(2026, 2, 10))
+    for amount in payments:
+        make_payment(unit, amount, date(2026, 2, 12))
+    report = dashboard(unit.entrance.building, 2026, 2, fixed_today)
+    assert (report.paid_for_period, report.paid_for_period_pct, report.receipts) == (
+        paid_for_period,
+        pct,
+        receipts,
+    )
+
+
+def test_dashboard_past_month_frozen(
+    make_unit, make_charge, make_charge_type, make_payment, fixed_today
+):
+    unit = make_unit()
+    ct = make_charge_type()
+    make_charge(unit, (2026, 2), ct, D("100.00"), date(2026, 2, 10))
+    make_charge(unit, (2026, 3), ct, D("100.00"), date(2026, 3, 10))
+    make_payment(unit, D("150.00"), date(2026, 2, 12))  # Feb 100, Mar 50 (stored)
+    building = unit.entrance.building
+    before = dashboard(building, 2026, 2, fixed_today)
+    assert before.report.advances_closing == D("50.00")
+    make_payment(unit, D("20.00"), date(2026, 3, 5))
+    assert dashboard(building, 2026, 2, fixed_today) == before
+
+
+def test_dashboard_fund_balance_includes_expenses(
+    make_unit, make_charge, make_charge_type, make_payment, make_expense, fixed_today
+):
+    unit = make_unit()
+    ct = make_charge_type()
+    make_charge(unit, (2026, 2), ct, D("100.00"), date(2026, 2, 10))
+    make_payment(unit, D("100.00"), date(2026, 2, 12))
+    make_expense(ct.fund, D("30.00"), date(2026, 2, 20))
+    report = dashboard(unit.entrance.building, 2026, 2, fixed_today)
+    row = report.report.rows[0]
+    assert (row.collected, row.expenses, row.closing) == (D("100.00"), D("30.00"), D("70.00"))
 
 
 def test_statement_contains_only_unit(

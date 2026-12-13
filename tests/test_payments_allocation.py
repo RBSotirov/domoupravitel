@@ -7,8 +7,8 @@ from django.db.models import Sum
 
 from apps.billing.models import Charge, Period
 from apps.billing.services import generate_charges
-from apps.payments.models import Payment, PaymentAllocation
-from apps.payments.services import allocate_unit, cancel_payment
+from apps.payments.models import Payment, PaymentAllocation, allocation_date
+from apps.payments.services import allocate_unit, cancel_payment, oldest_first
 
 pytestmark = pytest.mark.usefixtures("fixed_today")
 
@@ -163,3 +163,46 @@ def test_late_older_charge_takes_oldest_first(
     c1 = make_charge(unit, (2026, 1), ct, D("10.00"), date(2026, 1, 10))
     allocate_unit(unit)
     assert _allocations() == {(payment.pk, c1.pk): D("10.00")}
+
+
+@pytest.mark.parametrize(
+    ("paid_on", "period", "expected"),
+    [
+        (date(2026, 1, 20), (2026, 1), date(2026, 1, 20)),  # same month: the payment date
+        (date(2026, 1, 20), (2026, 3), date(2026, 3, 1)),  # advance: first day of the period
+        (date(2026, 5, 2), (2026, 1), date(2026, 5, 2)),  # late payment for an old charge
+    ],
+)
+def test_allocated_on_rule(paid_on, period, expected):
+    assert allocation_date(paid_on, *period) == expected
+
+
+@pytest.mark.parametrize(
+    ("payments", "charges", "target", "leftover"),
+    [
+        ([(1, D("5.00"))], [(7, D("10.00"))], {(1, 7): D("5.00")}, D("0.00")),
+        ([(1, D("25.00"))], [(7, D("10.00"))], {(1, 7): D("10.00")}, D("15.00")),
+        (
+            [(1, D("5.00")), (2, D("12.00"))],
+            [(7, D("10.00")), (8, D("10.00"))],
+            {(1, 7): D("5.00"), (2, 7): D("5.00"), (2, 8): D("7.00")},
+            D("0.00"),
+        ),
+        ([], [(7, D("10.00"))], {}, D("0.00")),
+        ([(1, D("3.00"))], [], {}, D("3.00")),
+    ],
+)
+def test_oldest_first_pure(payments, charges, target, leftover):
+    assert oldest_first(payments, charges) == (target, leftover)
+
+
+def test_allocate_unit_stamps_allocated_on(make_unit, make_charge, make_charge_type, make_payment):
+    unit = make_unit()
+    ct = make_charge_type()
+    make_charge(unit, (2026, 1), ct, D("10.00"), date(2026, 1, 10))
+    make_charge(unit, (2026, 3), ct, D("10.00"), date(2026, 3, 10))
+    make_payment(unit, D("20.00"), date(2026, 1, 20))
+    assert sorted(PaymentAllocation.objects.values_list("allocated_on", flat=True)) == [
+        date(2026, 1, 20),
+        date(2026, 3, 1),
+    ]

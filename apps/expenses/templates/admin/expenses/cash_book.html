@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; Книга на приходите и разходите
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <h1>Книга на приходите и разходите</h1>
+  <form method="get">
+    {{ form.as_p }}
+    <input type="submit" value="Покажи">
+  </form>
+  {% if book %}
+    <p>
+      <a href="{% url 'admin:expenses_expense_cash_book_print' %}?building={{ book.building.pk }}&amp;date_from={{ book.date_from|date:'Y-m-d' }}&amp;date_to={{ book.date_to|date:'Y-m-d' }}" target="_blank">Печат (A4)</a> |
+      <a href="{% url 'admin:expenses_expense_cash_book_csv' %}?building={{ book.building.pk }}&amp;date_from={{ book.date_from|date:'Y-m-d' }}&amp;date_to={{ book.date_to|date:'Y-m-d' }}">CSV</a>
+    </p>
+    {% include "expenses/includes/cash_book_table.html" %}
+  {% endif %}
+</div>
+{% endblock %}

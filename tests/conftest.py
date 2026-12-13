@@ -177,3 +177,54 @@ def make_payment(db):
         return record_payment(payment, user=None)
 
     return make
+
+
+@pytest.fixture
+def set_now(monkeypatch):
+    """Freeze ``timezone.now`` (``fixed_today`` only patches ``localdate``)."""
+
+    def setter(moment=None):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        from django.utils import timezone
+
+        moment = moment or datetime(2027, 6, 30, 12, 0)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=ZoneInfo("Europe/Sofia"))
+        monkeypatch.setattr(timezone, "now", lambda: moment)
+        return moment
+
+    return setter
+
+
+@pytest.fixture
+def make_category(db):
+    from apps.expenses.models import ExpenseCategory
+
+    counter = iter(range(1, 10_000))
+
+    def make(name=None, **kwargs):
+        return ExpenseCategory.objects.create(name=name or f"Категория {next(counter)}", **kwargs)
+
+    return make
+
+
+@pytest.fixture
+def make_expense(make_category):
+    def make(fund, amount, spent_on, category=None, user=None, **kwargs):
+        from apps.expenses.models import Expense
+        from apps.expenses.services import record_expense
+
+        defaults = {"description": "Тестов разход"}
+        expense = Expense(
+            building=fund.building,
+            fund=fund,
+            category=category or make_category(),
+            spent_on=spent_on,
+            amount=amount,
+            **{**defaults, **kwargs},
+        )
+        return record_expense(expense, user=user).expense
+
+    return make

@@ -170,3 +170,34 @@ def test_seed_demo_payments_idempotent(db):
         assert (payment.total or Decimal("0.00")) <= payment.amount
     for charge in Charge.objects.annotate(total=Sum("allocations__amount")):
         assert (charge.total or Decimal("0.00")) <= charge.amount
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_expenses_idempotent(db):
+    from apps.expenses.models import Expense, ExpenseCategory, FundOpeningBalance
+
+    call_command("seed_demo")
+    call_command("seed_demo")
+    assert ExpenseCategory.objects.count() == 3
+    assert FundOpeningBalance.objects.count() == 3
+    assert Expense.objects.count() == 5
+    assert Expense.objects.filter(is_cancelled=True).count() == 1
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_reports_reconcile(db):
+    from apps.expenses.reports import fund_balances, monthly_report
+
+    call_command("seed_demo")
+    building = Building.objects.get(name="Демо блок")
+    jan = monthly_report(building, 2026, 1)
+    feb = monthly_report(building, 2026, 2)
+    for report in (jan, feb):
+        balances = fund_balances(building, report.last)
+        assert report.grand_closing == balances.total
+        assert [row.closing for row in report.rows] == [row.balance for row in balances.rows]
+    assert feb.grand_opening == jan.grand_closing
+    assert jan.totals.initial == Decimal("450.00")  # 100.00 + 50.00 + 300.00
+    assert jan.totals.expenses == Decimal("125.60")  # 45.60 + 80.00
+    # 120.00 + 51.30 + 30.00: the wrong-fund expense is only cancelled later, in a later month
+    assert feb.totals.expenses == Decimal("201.30")

@@ -144,6 +144,86 @@ def seed_payments(building, write):
             write(f"Анулиране пропуснато: {exc}")
 
 
+# (fund, amount): invented demo figures; the real opening balances are the treasurer's.
+OPENING_BALANCES = [
+    ("Поддръжка", D("100.00")),
+    ("Аварии", D("50.00")),
+    ("Ремонт и обновяване", D("300.00")),
+]
+CATEGORIES = ["Ток (демо)", "Почистване (демо)", "Асансьор (демо)"]
+# (spent_on, description, fund, category, amount, method)
+EXPENSES = [
+    (date(2026, 1, 20), "Демо: ток 01.2026", "Поддръжка", "Ток (демо)", D("45.60"), "bank"),
+    (
+        date(2026, 1, 31),
+        "Демо: почистване 01.2026",
+        "Поддръжка",
+        "Почистване (демо)",
+        D("80.00"),
+        "cash",
+    ),
+    (
+        date(2026, 2, 15),
+        "Демо: асансьор 02.2026",
+        "Поддръжка",
+        "Асансьор (демо)",
+        D("120.00"),
+        "bank",
+    ),
+    (date(2026, 2, 20), "Демо: ток 02.2026", "Поддръжка", "Ток (демо)", D("51.30"), "bank"),
+    (
+        date(2026, 2, 10),
+        "Демо: грешен фонд",
+        "Аварии",
+        "Почистване (демо)",
+        D("30.00"),
+        "cash",
+    ),
+]
+WRONG_EXPENSE = "Демо: грешен фонд"
+
+
+def seed_expenses(building, write):
+    from apps.billing.models import Fund
+    from apps.expenses.models import Expense, ExpenseCategory, FundOpeningBalance
+    from apps.expenses.services import ExpenseError, cancel_expense, record_expense
+
+    categories = {name: ExpenseCategory.objects.get_or_create(name=name)[0] for name in CATEGORIES}
+    funds = {fund.name: fund for fund in Fund.objects.filter(building=building)}
+    for fund_name, amount in OPENING_BALANCES:
+        if fund_name in funds:
+            FundOpeningBalance.objects.get_or_create(
+                fund=funds[fund_name],
+                defaults={"as_of": date(2026, 1, 1), "amount": amount, "note": "Демо"},
+            )
+    for number, (spent_on, description, fund_name, category, amount, method) in enumerate(
+        EXPENSES, start=1
+    ):
+        if fund_name not in funds or Expense.objects.filter(description=description).exists():
+            continue
+        expense = Expense(
+            building=building,
+            fund=funds[fund_name],
+            category=categories[category],
+            spent_on=spent_on,
+            amount=amount,
+            method=method,
+            supplier="Демо Доставчик ЕООД",
+            description=description,
+            document_number=f"ДЕМО-{number:04d}",
+        )
+        try:
+            record_expense(expense, user=None)
+        except ExpenseError as exc:
+            write(f"Разход „{description}“ пропуснат: {exc}")
+    wrong = Expense.objects.filter(description=WRONG_EXPENSE, is_cancelled=False).first()
+    if wrong is not None:
+        try:
+            cancel_expense(wrong, user=None, reason="Демо: грешно въведено")
+        except ExpenseError as exc:
+            write(f"Анулиране на разход пропуснато: {exc}")
+
+
 class Command(BaseCommand):
     help = "Създава фалшив демо блок (само за разработка)."
 
@@ -198,4 +278,5 @@ class Command(BaseCommand):
             )
             seed_billing(building)
             seed_payments(building, self.stdout.write)
+            seed_expenses(building, self.stdout.write)
         self.stdout.write(f"Демо данни: {building} ({len(units)} обекта).")

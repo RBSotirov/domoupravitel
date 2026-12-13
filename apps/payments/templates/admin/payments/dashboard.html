@@ -18,28 +18,36 @@
     <input type="submit" value="Покажи">
   </form>
   {% if report %}
+    {% with m=report.report %}
     <h2>{{ report.building }} – {{ report.period_label }}</h2>
     <table>
       <tbody>
-        <tr><th>Начислено</th><td>{{ report.charged }} €</td></tr>
-        <tr><th>Събрано</th><td>{{ report.collected }} €</td></tr>
-        <tr><th>Събираемост</th><td>{% if report.rate_pct is None %}—{% else %}{{ report.rate_pct }} %{% endif %}</td></tr>
+        <tr><th>Начислено</th><td>{{ report.charged|floatformat:2 }} €</td></tr>
+        <tr><th>Платено за задълженията на месеца</th>
+          <td>{{ report.paid_for_period|floatformat:2 }} € ({% if report.paid_for_period_pct is None %}—{% else %}{{ report.paid_for_period_pct }} %{% endif %})</td></tr>
+        <tr><th>Общо постъпления през месеца</th><td>{{ report.receipts|floatformat:2 }} €</td></tr>
         <tr><th>Длъжници към {{ report.as_of|date:"d.m.Y" }}</th>
           <td><a href="{% url 'admin:payments_payment_debtors' %}?building={{ report.building.pk }}&amp;as_of={{ report.as_of|date:'Y-m-d' }}">{{ report.debtors_count }}</a></td></tr>
-        <tr><th>Обща просрочена сума</th><td>{{ report.overdue_total }} €</td></tr>
+        <tr><th>Обща просрочена сума</th><td>{{ report.overdue_total|floatformat:2 }} €</td></tr>
       </tbody>
     </table>
-    <h2>Събрано по фонд</h2>
+    <p class="help">Разпределенията към задълженията на този период към края на месеца ÷ начисленото за периода (най-много 100 %).</p>
+    <h2>Фондове към {{ m.last|date:"d.m.Y" }}</h2>
     <table>
-      <thead><tr><th>Фонд</th><th>За месеца</th><th>Общо</th></tr></thead>
+      <thead><tr><th>Фонд</th><th>Салдо в началото</th><th>Събрано</th><th>Разходи</th><th>Салдо в края</th></tr></thead>
       <tbody>
-        {% for row in report.funds.rows %}
-          <tr><td>{{ row.fund }}</td><td>{{ row.period_amount }} €</td><td>{{ row.total_amount }} €</td></tr>
+        {% for row in m.rows %}
+          <tr><td>{{ row.fund }}</td><td>{{ row.opening|floatformat:2 }} €</td><td>{{ row.collected|floatformat:2 }} €</td><td>{{ row.expenses|floatformat:2 }} €</td><td>{{ row.closing|floatformat:2 }} €</td></tr>
         {% endfor %}
-        <tr><td>Неразпределени аванси</td><td>{{ report.funds.unallocated_period }} €</td><td>{{ report.funds.unallocated_total }} €</td></tr>
-        <tr><th>Общо събрано</th><th>{{ report.funds.paid_period }} €</th><th>{{ report.funds.paid_total }} €</th></tr>
+        <tr><td>Неразпределени аванси</td><td>{{ m.advances_opening|floatformat:2 }} €</td><td></td><td></td><td>{{ m.advances_closing|floatformat:2 }} €</td></tr>
+        <tr><th>Общо</th><th>{{ m.grand_opening|floatformat:2 }} €</th><th>{{ m.totals.collected|floatformat:2 }} €</th><th>{{ m.totals.expenses|floatformat:2 }} €</th><th>{{ m.grand_closing|floatformat:2 }} €</th></tr>
       </tbody>
     </table>
+    <p>
+      <a href="{% url 'admin:expenses_expense_monthly_report' %}?building={{ report.building.pk }}&amp;month={{ month }}">Месечен отчет</a> |
+      <a href="{% url 'admin:expenses_expense_cash_book' %}?building={{ report.building.pk }}&amp;date_from={{ m.first|date:'Y-m-d' }}&amp;date_to={{ m.last|date:'Y-m-d' }}">Книга на приходите и разходите</a>
+    </p>
+    {% endwith %}
     <p>
       <a href="{% url 'admin:payments_payment_changelist' %}?building__id__exact={{ report.building.pk }}&amp;paid_month={{ month }}">Плащания за месеца</a>
       {% if period %}| <a href="{% url 'admin:billing_charge_changelist' %}?period__id__exact={{ period.pk }}">Задължения за периода</a>{% endif %}

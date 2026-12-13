@@ -1,0 +1,55 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Месечен отчет {{ report.month|stringformat:"02d" }}.{{ report.year }}{% endblock %}
+
+{% block body %}
+  <h1>Месечен отчет – {{ report.building.name }}</h1>
+  <p>Период: {{ report.first|date:"d.m.Y" }} – {{ report.last|date:"d.m.Y" }}</p>
+  <table>
+    <thead>
+      <tr><th>Фонд</th><th class="num">Салдо в началото</th><th class="num">Въведено начално салдо</th><th class="num">Събрано</th><th class="num">Разходи</th><th class="num">Салдо в края</th></tr>
+    </thead>
+    <tbody>
+      {% for row in report.rows %}
+        <tr>
+          <td>{{ row.fund }}</td>
+          <td class="num">{{ row.opening|floatformat:2 }} €</td>
+          <td class="num">{{ row.initial|floatformat:2 }} €</td>
+          <td class="num">{{ row.collected|floatformat:2 }} €</td>
+          <td class="num">{{ row.expenses|floatformat:2 }} €</td>
+          <td class="num">{{ row.closing|floatformat:2 }} €</td>
+        </tr>
+        {% for item in row.categories %}
+          <tr><td colspan="4">&nbsp;&nbsp;Разход: {{ item.category }}</td><td class="num">{{ item.amount|floatformat:2 }} €</td><td></td></tr>
+        {% endfor %}
+      {% endfor %}
+      <tr><td>Неразпределени аванси</td><td class="num">{{ report.advances_opening|floatformat:2 }} €</td><td></td><td></td><td></td><td class="num">{{ report.advances_closing|floatformat:2 }} €</td></tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>Общо</th>
+        <th class="num">{{ report.grand_opening|floatformat:2 }} €</th>
+        <th class="num">{{ report.totals.initial|floatformat:2 }} €</th>
+        <th class="num">{{ report.totals.collected|floatformat:2 }} €</th>
+        <th class="num">{{ report.totals.expenses|floatformat:2 }} €</th>
+        <th class="num">{{ report.grand_closing|floatformat:2 }} €</th>
+      </tr>
+    </tfoot>
+  </table>
+  <p>
+    Начислено за периода: {{ report.charged|floatformat:2 }} € ·
+    Платено за задълженията на месеца: {{ report.paid_for_period|floatformat:2 }} € ·
+    Общо постъпления през месеца: {{ report.receipts|floatformat:2 }} €
+  </p>
+  <h2>Обекти с просрочие към {{ report.debtors_as_of|date:"d.m.Y" }}</h2>
+  <table>
+    <thead><tr><th>Обект</th><th class="num">Просрочена сума</th></tr></thead>
+    <tbody>
+      {% for unit, amount in report.debtor_units %}
+        <tr><td>{{ unit }}</td><td class="num">{{ amount|floatformat:2 }} €</td></tr>
+      {% empty %}
+        <tr><td colspan="2">Няма обекти с просрочие.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

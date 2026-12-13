@@ -11,5 +11,15 @@
   </p>
 </div>
 {% endif %}
+{% if perms.expenses.view_expense and perms.payments.view_payment %}
+<div class="module">
+  <h2>Разходи и отчети</h2>
+  <p>
+    <a href="{% url 'admin:expenses_expense_monthly_report' %}">Месечен отчет</a> |
+    <a href="{% url 'admin:expenses_expense_cash_book' %}">Книга на приходите и разходите</a> |
+    <a href="{% url 'admin:expenses_expense_changelist' %}">Разходи</a>
+  </p>
+</div>
+{% endif %}
 {{ block.super }}
 {% endblock %}

@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -11,11 +11,14 @@ from django.utils import timezone
 from apps.billing.models import Charge, Period
 from apps.registry.models import Building, Unit
 
-from .models import Payment, PaymentAllocation, PaymentMethod, ReceiptSettings
+from .models import Payment, PaymentAllocation, PaymentMethod, ReceiptSettings, allocation_date
 
 logger = logging.getLogger(__name__)
 
 ZERO = Decimal("0.00")
+
+PAYMENT_ORDER = ("paid_on", "pk")
+CHARGE_ORDER = ("due_date", "period__year", "period__month", "charge_type_id", "pk")
 
 
 class PaymentError(Exception):
@@ -30,6 +33,29 @@ class AllocationResult:
     removed: int = 0
     allocated: Decimal = ZERO
     advance: Decimal = ZERO
+
+
+def oldest_first(
+    payments: Sequence[tuple[int, Decimal]], charges: Sequence[tuple[int, Decimal]]
+) -> tuple[dict[tuple[int, int], Decimal], Decimal]:
+    """Greedy oldest-first cover of ordered (pk, amount) charges by ordered payments.
+
+    Returns the ``(payment_pk, charge_pk) -> amount`` target and the leftover advance.
+    """
+    left = [amount for _, amount in payments]
+    open_amounts = [amount for _, amount in charges]
+    target: dict[tuple[int, int], Decimal] = {}
+    i = j = 0
+    while i < len(payments) and j < len(charges):
+        part = min(left[i], open_amounts[j])
+        target[(payments[i][0], charges[j][0])] = part
+        left[i] -= part
+        open_amounts[j] -= part
+        if left[i] == 0:
+            i += 1
+        if open_amounts[j] == 0:
+            j += 1
+    return target, sum(left, ZERO)
 
 
 def check_period_open(paid_on: date, *, lock: bool) -> None:
@@ -129,32 +155,17 @@ def allocate_unit(unit: Unit) -> AllocationResult:
     result = AllocationResult(unit=unit)
     with transaction.atomic():
         Unit.objects.select_for_update().get(pk=unit.pk)
-        payments = [
-            [p, p.amount]
-            for p in Payment.objects.filter(unit=unit, is_cancelled=False).order_by("paid_on", "pk")
-        ]
+        payment_rows = list(
+            Payment.objects.filter(unit=unit, is_cancelled=False).order_by(*PAYMENT_ORDER)
+        )
         # TODO: приоритет на фонд при частично плащане — изисква решение на ОС.
-        charges = [
-            [c, c.amount]
-            for c in Charge.objects.filter(unit=unit).order_by(
-                "due_date", "period__year", "period__month", "charge_type_id", "pk"
-            )
-            if c.amount > 0
-        ]
-        target: dict[tuple[int, int], Decimal] = {}
-        i = j = 0
-        while i < len(payments) and j < len(charges):
-            payment, left = payments[i]
-            charge, open_amount = charges[j]
-            part = min(left, open_amount)
-            target[(payment.pk, charge.pk)] = part
-            payments[i][1] -= part
-            charges[j][1] -= part
-            if payments[i][1] == 0:
-                i += 1
-            if charges[j][1] == 0:
-                j += 1
-        result.advance = sum((entry[1] for entry in payments), ZERO)
+        charges = Charge.objects.filter(unit=unit).select_related("period")
+        charge_rows = [c for c in charges.order_by(*CHARGE_ORDER) if c.amount > 0]
+        target, result.advance = oldest_first(
+            [(p.pk, p.amount) for p in payment_rows], [(c.pk, c.amount) for c in charge_rows]
+        )
+        paid_on = {p.pk: p.paid_on for p in payment_rows}
+        periods = {c.pk: c.period for c in charge_rows}
         stored = {
             (a.payment_id, a.charge_id): a
             for a in PaymentAllocation.objects.filter(payment__unit=unit)
@@ -166,8 +177,12 @@ def allocate_unit(unit: Unit) -> AllocationResult:
         for (payment_id, charge_id), amount in target.items():
             row = stored.get((payment_id, charge_id))
             if row is None:
+                period = periods[charge_id]
                 PaymentAllocation.objects.create(
-                    payment_id=payment_id, charge_id=charge_id, amount=amount
+                    payment_id=payment_id,
+                    charge_id=charge_id,
+                    amount=amount,
+                    allocated_on=allocation_date(paid_on[payment_id], period.year, period.month),
                 )
                 result.created += 1
                 result.allocated += amount

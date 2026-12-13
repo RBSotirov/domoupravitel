@@ -1,0 +1,25 @@
+<table>
+  <thead>
+    <tr><th>Дата</th><th>Документ</th><th>Обект/Доставчик</th><th>Фонд</th><th>Описание</th><th>Приход</th><th>Разход</th><th>Салдо</th></tr>
+  </thead>
+  <tbody>
+    <tr><td colspan="7">Начално салдо към {{ book.date_from|date:"d.m.Y" }}</td><td class="num">{{ book.opening|floatformat:2 }} €</td></tr>
+    {% for line in book.lines %}
+      <tr>
+        <td>{{ line.date|date:"d.m.Y" }}</td>
+        <td>{{ line.document }}</td>
+        <td>{{ line.counterpart }}</td>
+        <td>{{ line.funds_text }}</td>
+        <td>{{ line.description }}</td>
+        <td class="num">{% if line.income %}{{ line.income|floatformat:2 }} €{% endif %}</td>
+        <td class="num">{% if line.expense %}{{ line.expense|floatformat:2 }} €{% endif %}</td>
+        <td class="num">{{ line.running|floatformat:2 }} €</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8">Няма движения за периода.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th colspan="5">Общо</th><th class="num">{{ book.income_total|floatformat:2 }} €</th><th class="num">{{ book.expense_total|floatformat:2 }} €</th><th class="num">{{ book.closing|floatformat:2 }} €</th></tr>
+  </tfoot>
+</table>

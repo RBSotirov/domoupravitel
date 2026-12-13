@@ -11,7 +11,8 @@ from decimal import Decimal
 
 from django.db.models import Q, Sum
 
-from apps.billing.models import Charge, Fund
+from apps.billing.models import Charge
+from apps.expenses.reports import MonthlyReport, monthly_report
 from apps.registry.models import Building, Occupancy, Unit
 
 from .models import Payment, PaymentAllocation
@@ -48,32 +49,17 @@ class DebtorRow:
 
 
 @dataclass(frozen=True)
-class FundRow:
-    fund: Fund
-    period_amount: Decimal
-    total_amount: Decimal
-
-
-@dataclass(frozen=True)
-class FundReport:
-    rows: list[FundRow]
-    unallocated_period: Decimal
-    unallocated_total: Decimal
-    paid_period: Decimal
-    paid_total: Decimal
-
-
-@dataclass(frozen=True)
 class Dashboard:
     building: Building
     period_label: str
     as_of: date
     charged: Decimal
-    collected: Decimal
-    rate_pct: Decimal | None
+    paid_for_period: Decimal
+    paid_for_period_pct: Decimal | None
+    receipts: Decimal
     debtors_count: int
     overdue_total: Decimal
-    funds: FundReport
+    report: MonthlyReport
 
 
 @dataclass(frozen=True)
@@ -97,10 +83,6 @@ class Statement:
     lines: list[StatementLine]
     balance: UnitBalance
     final_saldo: Decimal
-
-
-def _sum(queryset) -> Decimal:
-    return queryset.aggregate(total=Sum("amount"))["total"] or ZERO
 
 
 def _counted_periods(as_of: date, prefix: str = "") -> Q:
@@ -196,59 +178,28 @@ def debtors(building: Building, as_of: date) -> tuple[list[DebtorRow], Decimal]:
     return rows, sum((row.balance.overdue for row in rows), ZERO)
 
 
-def fund_collections(building: Building, date_from: date, date_to: date) -> FundReport:
-    allocations = PaymentAllocation.objects.filter(
-        payment__building=building, payment__is_cancelled=False, payment__paid_on__lte=date_to
-    )
-
-    def by_fund(queryset) -> dict[int, Decimal]:
-        grouped = queryset.values("charge__charge_type__fund_id").annotate(total=Sum("amount"))
-        return {row["charge__charge_type__fund_id"]: row["total"] for row in grouped}
-
-    total = by_fund(allocations)
-    period = by_fund(allocations.filter(payment__paid_on__gte=date_from))
-    payments = Payment.objects.filter(building=building, is_cancelled=False, paid_on__lte=date_to)
-    paid_total = _sum(payments)
-    paid_period = _sum(payments.filter(paid_on__gte=date_from))
-    rows = [
-        FundRow(fund, period.get(fund.pk, ZERO), total.get(fund.pk, ZERO))
-        for fund in Fund.objects.filter(building=building)
-    ]
-    return FundReport(
-        rows=rows,
-        unallocated_period=paid_period - sum(period.values(), ZERO),
-        unallocated_total=paid_total - sum(total.values(), ZERO),
-        paid_period=paid_period,
-        paid_total=paid_total,
-    )
-
-
 def dashboard(building: Building, year: int, month: int, today: date) -> Dashboard:
-    first = date(year, month, 1)
     last = date(year, month, calendar.monthrange(year, month)[1])
     as_of = min(today, last)
-    charged = _sum(
-        Charge.objects.filter(
-            period__year=year, period__month=month, charge_type__building=building
-        )
+    report = monthly_report(building, year, month, today)
+    charged = report.charged
+    pct = (
+        min(report.paid_for_period / charged * HUNDRED, HUNDRED).quantize(Decimal("0.1"))
+        if charged
+        else None
     )
-    collected = _sum(
-        Payment.objects.filter(
-            building=building, is_cancelled=False, paid_on__gte=first, paid_on__lte=last
-        )
-    )
-    rate = (collected / charged * HUNDRED).quantize(Decimal("0.1")) if charged else None
     rows, overdue_total = debtors(building, as_of)
     return Dashboard(
         building=building,
         period_label=f"{month:02d}.{year}",
         as_of=as_of,
         charged=charged,
-        collected=collected,
-        rate_pct=rate,
+        paid_for_period=report.paid_for_period,
+        paid_for_period_pct=pct,
+        receipts=report.receipts,
         debtors_count=len(rows),
         overdue_total=overdue_total,
-        funds=fund_collections(building, first, last),
+        report=report,
     )
 
 
