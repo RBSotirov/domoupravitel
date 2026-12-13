@@ -88,3 +88,50 @@ def make_person(db):
         return Person.objects.create(**{**defaults, **kwargs})
 
     return make
+
+
+@pytest.fixture
+def make_fund(building):
+    from apps.billing.models import Fund
+
+    counter = iter(range(1, 10_000))
+
+    def make(**kwargs):
+        defaults = {"building": building, "name": f"Фонд {next(counter)}"}
+        return Fund.objects.create(**{**defaults, **kwargs})
+
+    return make
+
+
+@pytest.fixture
+def make_charge_type(building, make_fund):
+    from datetime import date
+    from decimal import Decimal
+
+    from apps.billing.models import ChargeType
+
+    counter = iter(range(1, 10_000))
+
+    def make(units=(), excluded_units=(), **kwargs):
+        defaults = {
+            "building": building,
+            "name": f"Вид {next(counter)}",
+            "frequency": "monthly",
+            "amount_mode": "rate",
+            "method": "per_unit",
+            "amount": Decimal("10.00"),
+            "scope": "all",
+            "valid_from": date(2027, 1, 1),
+            "due_day": 10,
+        }
+        defaults = {**defaults, **kwargs}
+        if "fund" not in defaults:
+            defaults["fund"] = make_fund(building=defaults["building"])
+        charge_type = ChargeType.objects.create(**defaults)
+        if units:
+            charge_type.units.set(units)
+        if excluded_units:
+            charge_type.excluded_units.set(excluded_units)
+        return charge_type
+
+    return make

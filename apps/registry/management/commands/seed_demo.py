@@ -35,6 +35,55 @@ OWNERS = [
 VALID_FROM = date(2026, 1, 1)
 
 
+# (name, amount_mode, method, amount, frequency, fund, scope extras, due)
+CHARGE_TYPES = [
+    ("Поддръжка (демо)", "rate", "per_unit", D("10.00"), "monthly", "Поддръжка", {}, 10),
+    (
+        "Асансьор (демо)",
+        "rate",
+        "per_resident",
+        D("2.00"),
+        "monthly",
+        "Поддръжка",
+        {"scope": "filter", "min_floor": 1},
+        10,
+    ),
+    ("Аварии (демо)", "rate", "per_unit", D("3.00"), "monthly", "Аварии", {}, 10),
+    (
+        "Ремонт на покрива (демо)",
+        "total",
+        "ideal_share",
+        D("1200.00"),
+        "once",
+        "Ремонт и обновяване",
+        {"due_date": date(2026, 2, 28)},
+        None,
+    ),
+]
+
+
+def seed_billing(building):
+    from apps.billing.models import ChargeType
+    from apps.billing.services import create_default_funds
+
+    funds = {fund.name: fund for fund, _ in create_default_funds(building)}
+    for name, mode, method, amount, frequency, fund, extra, due_day in CHARGE_TYPES:
+        ChargeType.objects.get_or_create(
+            building=building,
+            name=name,
+            defaults={
+                "fund": funds[fund],
+                "amount_mode": mode,
+                "method": method,
+                "amount": amount,
+                "frequency": frequency,
+                "valid_from": VALID_FROM,
+                "due_day": due_day,
+                **extra,
+            },
+        )
+
+
 class Command(BaseCommand):
     help = "Създава фалшив демо блок (само за разработка)."
 
@@ -87,4 +136,5 @@ class Command(BaseCommand):
                 role=Occupancy.Role.TENANT,
                 valid_from=VALID_FROM,
             )
+            seed_billing(building)
         self.stdout.write(f"Демо данни: {building} ({len(units)} обекта).")
