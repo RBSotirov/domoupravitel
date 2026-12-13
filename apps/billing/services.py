@@ -196,6 +196,9 @@ def generate_charges(
                     for line in new_lines
                 ]
             )
+            from apps.payments.services import allocate_units
+
+            allocate_units(sorted({line.unit.pk for line in new_lines}))
     except DatabaseError as exc:
         raise BillingError(f"Неуспешен запис на начисленията, нищо не е записано: {exc}") from exc
     result.dry_run = False

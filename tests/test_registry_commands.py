@@ -143,3 +143,30 @@ def test_seed_demo_billing_idempotent_and_generates(db):
     assert total(1) == Decimal("1396.00")
     assert not of("Ремонт", 2).exists()
     assert total(2) == Decimal("196.00")
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_payments_idempotent(db):
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    from apps.billing.models import Charge
+    from apps.payments.balances import building_balances, debtors
+    from apps.payments.models import Payment
+
+    call_command("seed_demo")
+    call_command("seed_demo")
+    assert Payment.objects.count() == 5
+    assert Payment.objects.filter(is_cancelled=True).count() == 1
+    assert Payment.objects.get(method="cash").receipt_number == "2026-0001"
+    building = Building.objects.get(name="Демо блок")
+    today = timezone.localdate()
+    balances = building_balances(building, today)
+    assert any(b.advance == Decimal("50.00") for b in balances)
+    assert debtors(building, today)[0]
+    for balance in balances:
+        assert balance.charged - balance.paid + balance.advance == balance.due
+    for payment in Payment.objects.annotate(total=Sum("allocations__amount")):
+        assert (payment.total or Decimal("0.00")) <= payment.amount
+    for charge in Charge.objects.annotate(total=Sum("allocations__amount")):
+        assert (charge.total or Decimal("0.00")) <= charge.amount

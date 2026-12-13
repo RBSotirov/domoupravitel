@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.registry",
     "apps.billing",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [

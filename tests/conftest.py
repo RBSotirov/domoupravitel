@@ -135,3 +135,45 @@ def make_charge_type(building, make_fund):
         return charge_type
 
     return make
+
+
+@pytest.fixture
+def fixed_today(monkeypatch):
+    from datetime import date
+
+    from django.utils import timezone
+
+    today = date(2027, 6, 30)
+    monkeypatch.setattr(timezone, "localdate", lambda *args, **kwargs: today)
+    return today
+
+
+@pytest.fixture
+def make_charge():
+    from apps.billing.models import Charge, Period
+
+    def make(unit, period, charge_type, amount, due_date):
+        year, month = period
+        stored, _ = Period.objects.get_or_create(year=year, month=month)
+        return Charge.objects.create(
+            unit=unit,
+            period=stored,
+            charge_type=charge_type,
+            amount=amount,
+            due_date=due_date,
+            basis="тест",
+        )
+
+    return make
+
+
+@pytest.fixture
+def make_payment(db):
+    def make(unit, amount, paid_on, method="bank", **kwargs):
+        from apps.payments.models import Payment
+        from apps.payments.services import record_payment
+
+        payment = Payment(unit=unit, amount=amount, paid_on=paid_on, method=method, **kwargs)
+        return record_payment(payment, user=None)
+
+    return make

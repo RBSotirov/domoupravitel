@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; Баланс на обект
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <h1>Баланс на обект</h1>
+  <form method="get">
+    {{ form.as_p }}
+    <input type="submit" value="Покажи">
+  </form>
+  {% if statement %}
+    <h2>{{ statement.building }} – обект {{ statement.unit }}</h2>
+    <p>Собственици: {{ statement.owners|join:", "|default:"—" }}. Към {{ statement.as_of|date:"d.m.Y" }}.</p>
+    <p><a href="{{ print_url }}" target="_blank">Версия за печат</a></p>
+    {% include "payments/includes/statement_table.html" %}
+  {% endif %}
+</div>
+{% endblock %}

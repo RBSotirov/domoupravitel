@@ -1,0 +1,36 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Разписка № {{ payment.receipt_number }}{% endblock %}
+{% block page_size %}A5{% endblock %}
+
+{% block body %}
+  <h1>{{ payment.building.name }}</h1>
+  <h2>Разписка № {{ payment.receipt_number }}</h2>
+  {% if payment.is_cancelled %}
+    <p class="stamp">АНУЛИРАНА</p>
+    <p>Анулирана на {{ payment.cancelled_at|date:"d.m.Y" }}. Причина: {{ payment.cancel_reason }}</p>
+  {% endif %}
+  <p>Дата: {{ payment.paid_on|date:"d.m.Y" }}</p>
+  <p>Обект: {{ payment.unit }}</p>
+  <p>Платил: {{ payment.payer_display|default:"—" }}</p>
+  <p>Сума: <strong>{{ payment.amount }} €</strong></p>
+  {% if not payment.is_cancelled %}
+    <table>
+      <thead><tr><th>Период</th><th>Вид задължение</th><th class="num">Сума</th></tr></thead>
+      <tbody>
+        {% for allocation in allocations %}
+          <tr>
+            <td>{{ allocation.charge.period }}</td>
+            <td>{{ allocation.charge.charge_type.name }}</td>
+            <td class="num">{{ allocation.amount }} €</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3">Няма покрити задължения.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>Аванс: {{ advance }} €</p>
+  {% endif %}
+  <p>Приел: {% if payment.created_by %}{{ payment.created_by.get_full_name|default:payment.created_by.get_username }}{% else %}—{% endif %}</p>
+  <div class="sign"><div>Платил</div><div>Приел</div></div>
+{% endblock %}
