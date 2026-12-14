@@ -220,4 +220,3 @@ class ReceiptSettings(models.Model):
             raise ValidationError(
                 {"start_year": "Посочете годината, за която важи началният номер."}
             )
-

@@ -76,7 +76,7 @@ def test_clean_table(building, fund, category, case, field):
     _expense(building, fund, category).clean()
     if case == "other_building":
         other = Building.objects.create(name="Друг блок", address="ул. Друга 2")
-        extra["fund"] = Fund.objects.create(building=other, name="Чужд фонд")
+        fund = Fund.objects.create(building=other, name="Чужд фонд")
     elif case == "future":
         extra["spent_on"] = date(2027, 7, 1)
     elif case == "closed":
