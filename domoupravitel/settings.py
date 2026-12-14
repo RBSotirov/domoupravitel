@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.payments",
     "apps.expenses",
+    "apps.community",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "django_otp.plugins.otp_static",

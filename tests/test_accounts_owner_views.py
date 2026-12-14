@@ -105,6 +105,10 @@ def page_urls(world):
         "owner_building_report": reverse(
             "accounts:owner_building_report", args=[world["building"].pk]
         ),
+        "announcements": reverse("community:announcements"),
+        "repairs": reverse("community:repairs"),
+        "issues": reverse("community:issues"),
+        "issue_new": reverse("community:issue_new"),
     }
 
 

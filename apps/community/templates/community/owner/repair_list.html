@@ -1,0 +1,21 @@
+{% extends "accounts/owner/base.html" %}
+{% load accounts_money %}
+
+{% block title %}Ремонти{% endblock %}
+
+{% block content %}
+  <h1>Ремонти</h1>
+  {% for building_name, items in groups %}
+    <h2>{{ building_name }}</h2>
+    <ul>
+      {% for r in items %}
+        <li>
+          <a href="{% url "community:repair_detail" r.id %}">{{ r.title }}</a> — {{ r.status_label }}
+          <br><small>Прогнозна цена: {{ r.estimated_cost|eur }}{% if r.actual_cost is not None %} · реална: {{ r.actual_cost|eur }}{% endif %}</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <p>Няма ремонти.</p>
+  {% endfor %}
+{% endblock %}

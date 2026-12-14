@@ -240,3 +240,29 @@ def test_seed_demo_account_can_log_in(db, client):
     assert response.status_code == 302
     page = client.get("/my/").content.decode()
     assert "А / 1" in page and "А / М1" in page and "Б / 7" not in page
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_community_idempotent(db):
+    from apps.community.models import Announcement, Issue, Repair
+
+    call_command("seed_demo")
+    call_command("seed_demo")
+    assert Announcement.objects.count() == 2
+    assert Repair.objects.count() == 2
+    assert Issue.objects.count() == 2
+    done = Repair.objects.get(status="done")
+    expenses = list(done.expenses.all())
+    assert len(expenses) == 1 and not expenses[0].is_cancelled
+    assert expenses[0].fund == done.fund and done.actual_cost == expenses[0].amount
+    assert done.status_changes.count() == 1
+
+
+@override_settings(DEBUG=False)
+def test_seed_demo_community_skips_issues_without_users(db):
+    from apps.community.models import Announcement, Issue, Repair
+
+    out = StringIO()
+    call_command("seed_demo", "--force", stdout=out)
+    assert Announcement.objects.count() == 2 and Repair.objects.count() == 2
+    assert Issue.objects.count() == 0 and "пропуснат" in out.getvalue()

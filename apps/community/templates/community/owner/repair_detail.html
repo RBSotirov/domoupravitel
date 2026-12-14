@@ -1,0 +1,26 @@
+{% extends "accounts/owner/base.html" %}
+{% load accounts_money %}
+
+{% block title %}{{ repair.title }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url "community:repairs" %}">← Ремонти</a></p>
+  <h1>{{ repair.title }}</h1>
+  <dl>
+    <dt>Сграда</dt><dd>{{ repair.building_name }}</dd>
+    <dt>Статус</dt><dd>{{ repair.status_label }}</dd>
+    <dt>Прогнозна цена</dt><dd>{{ repair.estimated_cost|eur }}</dd>
+    {% if repair.actual_cost is not None %}<dt>Реална цена</dt><dd>{{ repair.actual_cost|eur }}</dd>{% endif %}
+    <dt>Фонд</dt><dd>{{ repair.fund_name }}</dd>
+    {% if repair.decision_date %}<dt>Дата на решението</dt><dd>{{ repair.decision_date|date:"d.m.Y" }}</dd>{% endif %}
+    {% if repair.started_on %}<dt>Начало</dt><dd>{{ repair.started_on|date:"d.m.Y" }}</dd>{% endif %}
+    {% if repair.finished_on %}<dt>Край</dt><dd>{{ repair.finished_on|date:"d.m.Y" }}</dd>{% endif %}
+  </dl>
+  {% if repair.description %}<p>{{ repair.description|linebreaksbr }}</p>{% endif %}
+  <h2>История на статуса</h2>
+  <ul>
+    {% for entry in repair.history %}
+      <li>{{ entry.changed_at|date:"d.m.Y" }}: {{ entry.from_label }} → {{ entry.to_label }}</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

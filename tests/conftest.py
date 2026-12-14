@@ -300,3 +300,46 @@ def login_post(client):
         return client.post("/accounts/login/", data, REMOTE_ADDR=ip, **extra)
 
     return post
+
+
+@pytest.fixture
+def make_announcement(building):
+    from apps.community.models import Announcement
+
+    def make(**kwargs):
+        defaults = {"building": building, "title": "Обява (тест)", "body": "Текст на обявата."}
+        return Announcement.objects.create(**{**defaults, **kwargs})
+
+    return make
+
+
+@pytest.fixture
+def make_repair(building, make_fund):
+    from decimal import Decimal
+
+    from apps.community.models import Repair
+
+    def make(**kwargs):
+        kwargs.setdefault("building", building)
+        if "fund" not in kwargs:
+            kwargs["fund"] = make_fund(building=kwargs["building"])
+        defaults = {"title": "Ремонт (тест)", "estimated_cost": Decimal("100.00")}
+        return Repair.objects.create(**{**defaults, **kwargs})
+
+    return make
+
+
+@pytest.fixture
+def make_issue(building):
+    from apps.community.models import Issue
+
+    def make(**kwargs):
+        defaults = {
+            "building": building,
+            "location": "стълбище",
+            "title": "Сигнал (тест)",
+            "description": "Описание на сигнала.",
+        }
+        return Issue.objects.create(**{**defaults, **kwargs})
+
+    return make
