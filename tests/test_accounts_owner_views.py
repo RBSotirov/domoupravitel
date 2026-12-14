@@ -136,6 +136,10 @@ def test_own_object_200(client, world, name):
 def test_foreign_object_404(client, world, name):
     login(client, world["accounts"]["a"])
     url = target(name, world["units"]["u3"], world, world["foreign_cash"])
+    if name == "owner_building_report":
+        # u3 shares a building with u1, which "a" owns; use a building "a" has nothing in.
+        foreign = Building.objects.create(name="Чужд блок", address="ул. Чужда 3")
+        url = reverse("accounts:owner_building_report", args=[foreign.pk])
     assert client.get(url).status_code == 404
 
 
