@@ -88,9 +88,10 @@ def test_invitation_admin_has_no_token_hash_and_no_add(admin_client, person):
     detail = admin_client.get(reverse("admin:accounts_invitation_change", args=[invitation.pk]))
     assert detail.status_code == 200
     assert invitation.token_hash not in detail.content.decode()
-    assert invitation.token_hash not in admin_client.get(
-        reverse("admin:accounts_invitation_changelist")
-    ).content.decode()
+    assert (
+        invitation.token_hash
+        not in admin_client.get(reverse("admin:accounts_invitation_changelist")).content.decode()
+    )
 
 
 def test_revoke_action(admin_client, person):
@@ -114,7 +115,8 @@ def test_action_forbidden_without_add_invitation_permission(
     otp_login(client, user)
     response = run(client, "create_invitation_action", person)
     assert not Invitation.objects.exists()
-    assert response.status_code in (302, 403)
+    # Django admin ignores an action the user may not run and re-shows the list (200).
+    assert response.status_code in (200, 302, 403)
 
 
 def test_person_admin_still_has_registry_features(admin_client, person):
@@ -122,4 +124,4 @@ def test_person_admin_still_has_registry_features(admin_client, person):
     assert response.status_code == 200 and "ivan@example.com" in response.content.decode()
     change = admin_client.get(reverse("admin:registry_person_change", args=[person.pk]))
     assert change.status_code == 200
-    assert "Заемане" in change.content.decode() or "заемания" in change.content.decode()
+    assert "заемания" in change.content.decode().lower()

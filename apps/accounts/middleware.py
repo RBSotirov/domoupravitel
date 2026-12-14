@@ -1,4 +1,4 @@
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import resolve_url
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -32,4 +32,4 @@ class AdminAccessMiddleware:
             return None
         name = "accounts:otp_verify" if user_has_device(user) else "accounts:otp_setup"
         query = urlencode({"next": request.get_full_path()})
-        return HttpResponse(status=302, headers={"Location": f"{resolve_url(name)}?{query}"})
+        return HttpResponseRedirect(f"{resolve_url(name)}?{query}")
