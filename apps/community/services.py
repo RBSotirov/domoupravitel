@@ -269,9 +269,10 @@ def _validate_params(repair: Repair, params: AllocationParams) -> None:
         params.entrance_id or params.kinds or params.min_floor is not None
     ):
         raise RepairAllocationError("Входът, видовете и етажът важат само при обхват „По условие“.")
-    if params.entrance_id is not None and not repair.building.entrances.filter(
-        pk=params.entrance_id
-    ).exists():
+    if (
+        params.entrance_id is not None
+        and not repair.building.entrances.filter(pk=params.entrance_id).exists()
+    ):
         raise RepairAllocationError("Входът е от друга сграда.")
     if params.excluded_unit_ids and not params.exclusion_reason.strip():
         raise RepairAllocationError("Посочете причина за изключването.")

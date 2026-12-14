@@ -183,7 +183,9 @@ class RepairAdmin(admin.ModelAdmin):
                 expenses = expenses.filter(building=obj.building, fund=obj.fund)
             form.base_fields["expenses"].queryset = expenses
         if request.GET.get("from_issue") and "description" in form.base_fields:
-            form.base_fields["description"].help_text = (
+            form.base_fields[
+                "description"
+            ].help_text = (
                 "Проверете описанието за лични данни — ремонтът се вижда от собствениците."
             )
         return form
@@ -351,7 +353,9 @@ class IssueAdmin(admin.ModelAdmin):
             default=Value(1),
             output_field=IntegerField(),
         )
-        return super().get_queryset(request).annotate(is_new=is_new)
+        # Not super().get_queryset(): it orders by get_ordering() before the annotation exists.
+        qs = self.model._default_manager.get_queryset().annotate(is_new=is_new)
+        return qs.order_by(*self.get_ordering(request))
 
     def get_ordering(self, request):
         # Not the `ordering` attribute: an annotation name there fails system check admin.E033.

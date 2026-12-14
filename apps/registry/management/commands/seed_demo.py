@@ -298,7 +298,7 @@ def seed_community(building, write):
     for username, title, location, entrance, number in issues:
         user = User.objects.filter(username=username).first()
         if user is None:
-            write(f"Сигнал „{title}“ пропуснат: няма демо потребител „{username}“.")
+            write(f"Сигнал „{title}“ пропуснат: няма демо собственик (само с DEBUG=1).")
             continue
         if Issue.objects.filter(building=building, title=title).exists():
             continue
