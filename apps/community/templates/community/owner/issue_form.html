@@ -1,0 +1,13 @@
+{% extends "accounts/owner/base.html" %}
+
+{% block title %}Нов сигнал{% endblock %}
+
+{% block content %}
+  <p><a href="{% url "community:issues" %}">← Сигнали</a></p>
+  <h1>Нов сигнал за повреда</h1>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Изпрати</button>
+  </form>
+{% endblock %}

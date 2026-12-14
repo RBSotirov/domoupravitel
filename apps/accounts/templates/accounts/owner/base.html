@@ -3,6 +3,9 @@
 {% block nav %}
   <nav>
     <a href="{% url "accounts:my_units" %}">Моите обекти</a>
+    <a href="{% url "community:announcements" %}">Обяви</a>
+    <a href="{% url "community:repairs" %}">Ремонти</a>
+    <a href="{% url "community:issues" %}">Сигнали</a>
     <a href="{% url "accounts:profile" %}">Профил</a>
     <form method="post" action="{% url "accounts:logout" %}">
       {% csrf_token %}

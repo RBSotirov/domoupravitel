@@ -1,0 +1,19 @@
+{% extends "accounts/owner/base.html" %}
+
+{% block title %}Сигнали{% endblock %}
+
+{% block content %}
+  <h1>Сигнали</h1>
+  <p><a href="{% url "community:issue_new" %}">Нов сигнал</a></p>
+  <ul>
+    {% for issue in issues %}
+      <li>
+        <a href="{% url "community:issue_detail" issue.id %}">{{ issue.title }}</a> — {{ issue.status_label }}
+        <br><small>{{ issue.building_name }} · {{ issue.unit_label }} · {{ issue.created_at|date:"d.m.Y" }}</small>
+        {% if issue.public_reply %}<br>{{ issue.public_reply|linebreaksbr }}{% endif %}
+      </li>
+    {% empty %}
+      <li>Нямате подадени сигнали.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

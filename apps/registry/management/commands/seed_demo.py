@@ -225,6 +225,102 @@ def seed_expenses(building, write):
             write(f"Анулиране на разход пропуснато: {exc}")
 
 
+def seed_community(building, write):
+    from django.contrib.auth import get_user_model
+    from django.utils import timezone
+
+    from apps.billing.models import Fund
+    from apps.community.models import Announcement, Issue, Repair
+    from apps.community.services import CommunityError, save_repair, submit_issue
+    from apps.expenses.models import Expense
+
+    now = timezone.now()
+    announcements = [
+        ("Събрание на входа (демо)", "Събрание в понеделник от 19:00 ч. пред входа.", True),
+        ("Почистване на мазето (демо)", "Моля, освободете общите части от лични вещи.", False),
+    ]
+    for title, body, pinned in announcements:
+        Announcement.objects.get_or_create(
+            building=building,
+            title=title,
+            defaults={"body": body, "is_pinned": pinned, "published_at": now},
+        )
+
+    funds = {fund.name: fund for fund in Fund.objects.filter(building=building)}
+    lighting_expense = Expense.objects.filter(
+        building=building, description=EXPENSES[0][1], is_cancelled=False
+    ).first()
+    repairs = []
+    if lighting_expense is not None:
+        repairs.append(
+            (
+                "Подмяна на осветление (демо)",
+                {
+                    "status": Repair.Status.DONE,
+                    "fund": lighting_expense.fund,
+                    "estimated_cost": lighting_expense.amount,
+                    "actual_cost": lighting_expense.amount,
+                    "description": "Подмяна на лампите в стълбището (демо).",
+                },
+                lighting_expense,
+            )
+        )
+    if "Ремонт и обновяване" in funds:
+        repairs.append(
+            (
+                "Ремонт на покрива (демо)",
+                {
+                    "status": Repair.Status.PROPOSED,
+                    "fund": funds["Ремонт и обновяване"],
+                    "estimated_cost": D("1200.00"),
+                    "description": "Предложение за ремонт на покрива (демо).",
+                },
+                None,
+            )
+        )
+    for title, values, expense in repairs:
+        if Repair.objects.filter(building=building, title=title).exists():
+            continue
+        repair = Repair(building=building, title=title, **values)
+        try:
+            save_repair(repair, user=None, created=True)
+        except CommunityError as exc:
+            write(f"Ремонт „{title}“ пропуснат: {exc}")
+            continue
+        if expense is not None:
+            repair.expenses.add(expense)
+
+    User = get_user_model()
+    issues = [
+        ("demo-ivan", "Течащ кран (демо)", "Течащ кран в мазето", "А", "1"),
+        ("demo-maria", "Развалена лампа (демо)", "асансьор, 5 ет. (демо)", None, None),
+    ]
+    for username, title, location, entrance, number in issues:
+        user = User.objects.filter(username=username).first()
+        if user is None:
+            write(f"Сигнал „{title}“ пропуснат: няма демо собственик (само с DEBUG=1).")
+            continue
+        if Issue.objects.filter(building=building, title=title).exists():
+            continue
+        unit = None
+        if number is not None:
+            unit = Unit.objects.get(
+                entrance__building=building, entrance__name=entrance, number=number
+            )
+        try:
+            submit_issue(
+                user=user,
+                unit=unit,
+                building=building,
+                location=location,
+                title=title,
+                description="Описание на демо сигнал.",
+                photo=None,
+            )
+        except CommunityError as exc:
+            write(f"Сигнал „{title}“ пропуснат: {exc}")
+
+
 class Command(BaseCommand):
     help = "Създава фалшив демо блок (само за разработка)."
 
@@ -281,6 +377,7 @@ class Command(BaseCommand):
             seed_payments(building, self.stdout.write)
             seed_expenses(building, self.stdout.write)
             accounts = seed_owner_accounts(self.stdout.write) if settings.DEBUG else []
+            seed_community(building, self.stdout.write)
         self.stdout.write(f"Демо данни: {building} ({len(units)} обекта).")
         if accounts:
             self.stdout.write("Демо акаунти (само за разработка):")
