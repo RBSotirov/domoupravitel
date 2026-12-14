@@ -13,4 +13,13 @@ def test_index_ok(client):
 
 @pytest.mark.django_db
 def test_admin_login_page_reachable(client):
-    assert client.get("/admin/login/").status_code == 200
+    response = client.get("/admin/login/")
+    assert response.status_code == 302
+    assert response["Location"] == "/accounts/login/"
+
+
+@pytest.mark.django_db
+def test_login_page_has_privacy_link(client):
+    response = client.get("/accounts/login/")
+    assert response.status_code == 200
+    assert "/privacy/" in response.content.decode()

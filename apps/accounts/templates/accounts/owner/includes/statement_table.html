@@ -1,0 +1,31 @@
+{% load accounts_money %}
+<table>
+  <thead>
+    <tr><th>Дата</th><th>Описание</th><th>Начислено</th><th>Платено</th><th>Салдо</th></tr>
+  </thead>
+  <tbody>
+    {% for line in statement.lines %}
+      <tr>
+        <td>{{ line.date|date:"d.m.Y" }}</td>
+        <td>
+          {{ line.text }}
+          {% if line.allocations %}
+            <ul>{% for text, amount in line.allocations %}<li>{{ text }}: {{ amount|eur }}</li>{% endfor %}</ul>
+          {% endif %}
+        </td>
+        <td class="num">{% if line.debit %}{{ line.debit|eur }}{% endif %}</td>
+        <td class="num">{% if line.credit %}{{ line.credit|eur }}{% endif %}</td>
+        <td class="num">{{ line.running|eur }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">Няма записи.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th colspan="2">Начислено / платено</th><th class="num">{{ statement.balance.charged|eur }}</th><th class="num">{{ statement.balance.paid|eur }}</th><th></th></tr>
+    <tr><th colspan="4">Аванс</th><td class="num">{{ statement.balance.advance|eur }}</td></tr>
+    <tr><th colspan="4">Дължимо</th><td class="num">{{ statement.balance.due|eur }}</td></tr>
+    <tr><th colspan="4">Просрочено</th><td class="num">{{ statement.balance.overdue|eur }}</td></tr>
+    <tr><th colspan="4">Крайно салдо (положително = дълг, отрицателно = аванс)</th><td class="num">{{ statement.final_saldo|eur }}</td></tr>
+  </tfoot>
+</table>

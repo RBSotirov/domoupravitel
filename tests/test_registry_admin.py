@@ -60,16 +60,15 @@ def test_import_view_anonymous_redirects(client, building):
     assert response.status_code == 302 and "/admin/login/" in response.url
 
 
-def test_import_view_redirects_non_staff(client, building, django_user_model):
+def test_import_view_forbidden_for_non_staff(client, building, django_user_model):
     user = django_user_model.objects.create_user("plain", password="x")
-    client.force_login(user)
-    response = client.get(import_url(building))
-    assert response.status_code == 302 and "/admin/login/" in response.url
+    client.force_login(user, backend="apps.accounts.backends.UsernameOrEmailBackend")
+    assert client.get(import_url(building)).status_code == 403
 
 
-def test_import_view_staff_without_perms_403(client, building, django_user_model):
+def test_import_view_staff_without_perms_403(client, building, django_user_model, otp_login):
     user = django_user_model.objects.create_user("staff", password="x", is_staff=True)
-    client.force_login(user)
+    otp_login(client, user)
     assert client.get(import_url(building)).status_code == 403
 
 

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from apps.accounts.demo import seed_owner_accounts
 from apps.registry.models import Building, Entrance, Occupancy, Person, Unit
 
 D = Decimal
@@ -279,4 +280,9 @@ class Command(BaseCommand):
             seed_billing(building)
             seed_payments(building, self.stdout.write)
             seed_expenses(building, self.stdout.write)
+            accounts = seed_owner_accounts(self.stdout.write) if settings.DEBUG else []
         self.stdout.write(f"Демо данни: {building} ({len(units)} обекта).")
+        if accounts:
+            self.stdout.write("Демо акаунти (само за разработка):")
+            for username, password in accounts:
+                self.stdout.write(f"  {username} / {password}")

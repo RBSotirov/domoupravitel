@@ -1,0 +1,12 @@
+{% extends "payments/print/base.html" %}
+
+{% block title %}Извлечение за обект {{ statement.unit }}{% endblock %}
+
+{% block body %}
+  <h1>Извлечение за обект</h1>
+  <p>Сграда: {{ statement.building.name }}, {{ statement.building.address }}</p>
+  <p>Обект: {{ statement.unit }}</p>
+  <p>Към {{ statement.as_of|date:"d.m.Y" }}</p>
+  {% include "accounts/owner/includes/statement_table.html" %}
+  <p><button type="button" onclick="window.print()">Печат</button></p>
+{% endblock %}

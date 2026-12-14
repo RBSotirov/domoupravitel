@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <h1>{{ purpose }} за {{ person }}</h1>
+  <p><strong>Линкът се показва само веднъж.</strong> Валиден до {{ expires_at|date:"d.m.Y H:i" }}.</p>
+  <p>
+    <input type="text" id="link" value="{{ link }}" readonly size="80" onclick="this.select()">
+    <button type="button" onclick="var i=document.getElementById('link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value)">Копирай</button>
+  </p>
+  <div style="max-width: 16rem">{{ qr }}</div>
+  <p><a href="{% url "admin:registry_person_changelist" %}">Към лицата</a></p>
+{% endblock %}

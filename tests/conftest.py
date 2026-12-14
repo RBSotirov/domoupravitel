@@ -17,6 +17,8 @@ SETTINGS_ENV_VARS = (
     "DJANGO_SECURE_HSTS_PRELOAD",
     "DJANGO_MEDIA_ROOT",
     "DJANGO_CONN_MAX_AGE",
+    "DJANGO_TRUSTED_PROXY_COUNT",
+    "DJANGO_ACCOUNTS_INVITATION_TTL_DAYS",
     "POSTGRES_DB",
     "POSTGRES_USER",
     "POSTGRES_PASSWORD",
@@ -228,3 +230,73 @@ def make_expense(make_category):
         return record_expense(expense, user=user).expense
 
     return make
+
+
+OWNER_BACKEND = "apps.accounts.backends.UsernameOrEmailBackend"
+
+
+@pytest.fixture
+def otp_login(db):
+    """Log a user in with a confirmed, verified TOTP device (axes has no ``get_user``)."""
+
+    def login(client, user):
+        from django_otp import DEVICE_ID_SESSION_KEY
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        client.force_login(user, backend=OWNER_BACKEND)
+        device = TOTPDevice.objects.create(user=user, name="default", confirmed=True)
+        session = client.session
+        session[DEVICE_ID_SESSION_KEY] = device.persistent_id
+        session.save()
+        return device
+
+    return login
+
+
+@pytest.fixture
+def admin_client(admin_user, otp_login):
+    from django.test import Client
+
+    client = Client()
+    otp_login(client, admin_user)
+    return client
+
+
+@pytest.fixture
+def make_owner_account(db, django_user_model):
+    from apps.accounts.models import OwnerAccount
+
+    counter = iter(range(1, 10_000))
+
+    def make(person, username=None, password="Test-Parola-123!"):
+        user = django_user_model.objects.create_user(
+            username or f"owner{next(counter)}", email=person.email, password=password
+        )
+        return OwnerAccount.objects.create(user=user, person=person)
+
+    return make
+
+
+@pytest.fixture
+def own(db):
+    from datetime import date
+
+    from apps.registry.models import Occupancy
+
+    def make(unit, person, valid_from=date(2026, 1, 1), valid_to=None, role="owner"):
+        return Occupancy.objects.create(
+            unit=unit, person=person, role=role, valid_from=valid_from, valid_to=valid_to
+        )
+
+    return make
+
+
+@pytest.fixture
+def login_post(client):
+    def post(username, password, ip="10.0.0.1", remember=False, **extra):
+        data = {"username": username, "password": password}
+        if remember:
+            data["remember_me"] = "on"
+        return client.post("/accounts/login/", data, REMOTE_ADDR=ip, **extra)
+
+    return post

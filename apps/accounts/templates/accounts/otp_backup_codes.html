@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}Резервни кодове{% endblock %}
+
+{% block content %}
+  <h1>Резервни кодове</h1>
+  <p>Запишете ги на сигурно място. Показват се само веднъж; всеки важи за един вход.</p>
+  <ul>{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+  <p><a href="{{ next }}">Продължи</a></p>
+{% endblock %}
