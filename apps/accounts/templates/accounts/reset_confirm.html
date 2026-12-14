@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Нова парола{% endblock %}
+
+{% block content %}
+  <h1>Нова парола</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Запиши паролата</button>
+  </form>
+{% endblock %}

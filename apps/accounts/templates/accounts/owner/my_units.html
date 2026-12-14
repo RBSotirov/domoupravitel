@@ -1,0 +1,29 @@
+{% extends "accounts/owner/base.html" %}
+{% load accounts_money %}
+
+{% block title %}Моите обекти{% endblock %}
+
+{% block content %}
+  <h1>Моите обекти</h1>
+  {% for group in groups %}
+    <h2>{{ group.building.name }}</h2>
+    <table>
+      <thead>
+        <tr><th>Обект</th><th class="num">Дължимо</th><th class="num">Аванс</th><th class="num">Просрочено</th></tr>
+      </thead>
+      <tbody>
+        {% for unit, balance in group.rows %}
+          <tr>
+            <td><a href="{% url "accounts:owner_unit" unit.pk %}">{{ unit }}</a></td>
+            <td class="num">{{ balance.due|eur }}</td>
+            <td class="num">{{ balance.advance|eur }}</td>
+            <td class="num">{{ balance.overdue|eur }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p><a href="{% url "accounts:owner_building_report" group.building.pk %}">Месечен отчет на сградата</a></p>
+  {% empty %}
+    <p>Няма свързани обекти.</p>
+  {% endfor %}
+{% endblock %}

@@ -83,8 +83,9 @@ def test_pages_anonymous_redirect(client, sample, page):
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_pages_staff_no_perms_403(client, sample, django_user_model, page):
-    client.force_login(django_user_model.objects.create_user("staff", password="x", is_staff=True))
+def test_pages_staff_no_perms_403(client, sample, django_user_model, otp_login, page):
+    user = django_user_model.objects.create_user("staff", password="x", is_staff=True)
+    otp_login(client, user)
     assert client.get(sample["urls"][page]).status_code == 403
 
 
@@ -120,10 +121,10 @@ def test_add_form_accepts_inactive_unit(admin_client, make_unit):
     assert response.context["adminform"].form.initial["unit"] == unit.pk
 
 
-def test_staff_view_only_sees_allocations(client, sample, django_user_model):
+def test_staff_view_only_sees_allocations(client, sample, django_user_model, otp_login):
     user = django_user_model.objects.create_user("viewer", password="x", is_staff=True)
     user.user_permissions.add(Permission.objects.get(codename="view_payment"))
-    client.force_login(user)
+    otp_login(client, user)
     response = client.get(sample["urls"]["change"])
     assert response.status_code == 200
     assert "Поддръжка тест" in response.content.decode()

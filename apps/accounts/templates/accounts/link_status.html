@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Линк{% endblock %}
+
+{% block content %}
+  <h1>Линк за еднократна употреба</h1>
+  <p>{{ message }}</p>
+  <p><a href="{% url "accounts:login" %}">Към входа</a></p>
+{% endblock %}

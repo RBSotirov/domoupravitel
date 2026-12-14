@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 
 import pytest
 from django.core.management import call_command
@@ -201,3 +202,41 @@ def test_seed_demo_reports_reconcile(db):
     assert jan.totals.expenses == Decimal("125.60")  # 45.60 + 80.00
     # 120.00 + 51.30 + 30.00: the wrong-fund expense is only cancelled later, in a later month
     assert feb.totals.expenses == Decimal("201.30")
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_accounts_debug_only(db):
+    out = StringIO()
+    call_command("seed_demo", stdout=out)
+    text = out.getvalue()
+    assert "demo-ivan" in text and "Demo-Ivan-2026!" in text
+    assert "demo-maria" in text and "Demo-Maria-2026!" in text
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_accounts_idempotent(db, django_user_model):
+    from apps.accounts.models import OwnerAccount
+
+    call_command("seed_demo")
+    call_command("seed_demo")
+    assert OwnerAccount.objects.count() == 2
+    assert django_user_model.objects.count() == 2
+
+
+@override_settings(DEBUG=False)
+def test_seed_demo_force_without_debug_creates_no_users(db, django_user_model):
+    out = StringIO()
+    call_command("seed_demo", "--force", stdout=out)
+    assert django_user_model.objects.count() == 0
+    assert "demo-ivan" not in out.getvalue()
+
+
+@override_settings(DEBUG=True)
+def test_seed_demo_account_can_log_in(db, client):
+    call_command("seed_demo")
+    response = client.post(
+        "/accounts/login/", {"username": "demo-ivan", "password": "Demo-Ivan-2026!"}
+    )
+    assert response.status_code == 302
+    page = client.get("/my/").content.decode()
+    assert "А / 1" in page and "А / М1" in page and "Б / 7" not in page

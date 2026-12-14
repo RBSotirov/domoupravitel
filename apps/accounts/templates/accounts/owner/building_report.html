@@ -1,0 +1,51 @@
+{% extends "accounts/owner/base.html" %}
+{% load accounts_money %}
+
+{% block title %}Месечен отчет{% endblock %}
+
+{% block content %}
+  <h1>Месечен отчет – {{ building.name }}</h1>
+  <form method="get">
+    {{ form.as_p }}
+    <button type="submit">Покажи</button>
+  </form>
+  {% if report %}
+    <p>Период: {{ report.first|date:"d.m.Y" }} – {{ report.last|date:"d.m.Y" }}</p>
+    <table>
+      <thead>
+        <tr><th>Фонд</th><th class="num">Салдо в началото</th><th class="num">Въведено начално салдо</th><th class="num">Събрано</th><th class="num">Разходи</th><th class="num">Салдо в края</th></tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+          <tr>
+            <td>{{ row.fund }}</td>
+            <td class="num">{{ row.opening|eur }}</td>
+            <td class="num">{{ row.initial|eur }}</td>
+            <td class="num">{{ row.collected|eur }}</td>
+            <td class="num">{{ row.expenses|eur }}</td>
+            <td class="num">{{ row.closing|eur }}</td>
+          </tr>
+          {% for item in row.categories %}
+            <tr><td colspan="4">&nbsp;&nbsp;Разход: {{ item.category }}</td><td class="num">{{ item.amount|eur }}</td><td></td></tr>
+          {% endfor %}
+        {% endfor %}
+        <tr><td>Неразпределени аванси</td><td class="num">{{ report.advances_opening|eur }}</td><td></td><td></td><td></td><td class="num">{{ report.advances_closing|eur }}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Общо</th>
+          <th class="num">{{ report.grand_opening|eur }}</th>
+          <th class="num">{{ report.totals.initial|eur }}</th>
+          <th class="num">{{ report.totals.collected|eur }}</th>
+          <th class="num">{{ report.totals.expenses|eur }}</th>
+          <th class="num">{{ report.grand_closing|eur }}</th>
+        </tr>
+      </tfoot>
+    </table>
+    <p>
+      Начислено за периода: {{ report.charged|eur }} ·
+      Платено за задълженията на месеца: {{ report.paid_for_period|eur }} ·
+      Общо постъпления през месеца: {{ report.receipts|eur }}
+    </p>
+  {% endif %}
+{% endblock %}

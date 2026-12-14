@@ -1,0 +1,17 @@
+{% extends "accounts/owner/base.html" %}
+
+{% block title %}Профил{% endblock %}
+
+{% block content %}
+  <h1>Профил</h1>
+  <p>Потребител: {{ user.get_username }}</p>
+  {% if person %}<p>Лице: {{ person.full_name }}</p>{% endif %}
+  <p><a href="{% url "accounts:password_change" %}">Смяна на паролата</a></p>
+  {% if user.is_staff %}
+    <form method="post" action="{% url "accounts:otp_backup_codes" %}">
+      {% csrf_token %}
+      <button type="submit">Нови резервни кодове за 2FA</button>
+    </form>
+  {% endif %}
+  <p><a href="{% url "accounts:privacy" %}">Поверителност</a></p>
+{% endblock %}

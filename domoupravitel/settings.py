@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -51,6 +52,11 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.payments",
     "apps.expenses",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
+    "django_otp.plugins.otp_static",
+    "axes",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [
@@ -60,8 +66,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
+    "apps.accounts.middleware.AdminAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "domoupravitel.urls"
@@ -102,6 +111,33 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "apps.accounts.backends.UsernameOrEmailBackend",
+]
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "accounts:my_units"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+# Lockout: 5 failures within 15 minutes, per user or per IP (django-axes, stored in the DB).
+AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_TEMPLATE = "accounts/locked_out.html"
+AXES_USERNAME_CALLABLE = "apps.accounts.security.axes_username"
+AXES_CLIENT_IP_CALLABLE = "apps.accounts.security.client_ip"
+
+OTP_TOTP_ISSUER = "Домоуправител"
+
+# Number of reverse proxies in front of the app; 0 trusts no X-Forwarded-For header.
+ACCOUNTS_TRUSTED_PROXY_COUNT = _env_int("DJANGO_TRUSTED_PROXY_COUNT", 0)
+ACCOUNTS_INVITATION_TTL_DAYS = _env_int("DJANGO_ACCOUNTS_INVITATION_TTL_DAYS", 7)
+ACCOUNTS_PASSWORD_RESET_TTL_HOURS = 24
+ACCOUNTS_REMEMBER_ME_SECONDS = 14 * 24 * 3600
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

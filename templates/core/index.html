@@ -3,4 +3,11 @@
 {% block content %}
   <h1>Домоуправител</h1>
   <p>Управление на етажна собственост</p>
+  <p>
+    {% if user.is_authenticated %}
+      <a href="{% url "accounts:my_units" %}">Моите обекти</a>
+    {% else %}
+      <a href="{% url "accounts:login" %}">Вход</a>
+    {% endif %}
+  </p>
 {% endblock %}

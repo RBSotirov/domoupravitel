@@ -105,8 +105,9 @@ def test_pages_anonymous_redirect(client, sample, page):
 
 
 @pytest.mark.parametrize("page", PAGES)
-def test_report_pages_staff_no_perms_403(client, sample, django_user_model, page):
-    client.force_login(django_user_model.objects.create_user("staff", password="x", is_staff=True))
+def test_report_pages_staff_no_perms_403(client, sample, django_user_model, otp_login, page):
+    user = django_user_model.objects.create_user("staff", password="x", is_staff=True)
+    otp_login(client, user)
     assert client.get(sample["urls"][page]).status_code == 403
 
 
@@ -330,8 +331,9 @@ def test_document_view_anonymous_redirect(client, with_document):
     assert response.status_code == 302 and "/admin/login/" in response.url
 
 
-def test_document_view_staff_no_perms_403(client, with_document, django_user_model):
-    client.force_login(django_user_model.objects.create_user("staff", password="x", is_staff=True))
+def test_document_view_staff_no_perms_403(client, with_document, django_user_model, otp_login):
+    user = django_user_model.objects.create_user("staff", password="x", is_staff=True)
+    otp_login(client, user)
     response = client.get(reverse("admin:expenses_expense_document", args=[with_document.pk]))
     assert response.status_code == 403
 

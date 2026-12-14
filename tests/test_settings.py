@@ -97,3 +97,42 @@ def test_invalid_int_env_raises(load_settings):
     with pytest.raises(ImproperlyConfigured) as exc:
         load_settings({**KEY, "DJANGO_SECURE_HSTS_SECONDS": "abc"})
     assert "abc" not in str(exc.value)
+
+
+def test_axes_and_otp_configured(load_settings):
+    settings = load_settings(KEY)
+    for app in ("django_otp", "django_otp.plugins.otp_totp", "axes", "apps.accounts"):
+        assert app in settings.INSTALLED_APPS
+    assert settings.INSTALLED_APPS.index("apps.accounts") > settings.INSTALLED_APPS.index(
+        "apps.registry"
+    )
+    middleware = settings.MIDDLEWARE
+    auth = middleware.index("django.contrib.auth.middleware.AuthenticationMiddleware")
+    assert middleware[auth + 1] == "django_otp.middleware.OTPMiddleware"
+    assert middleware[auth + 2] == "apps.accounts.middleware.AdminAccessMiddleware"
+    assert middleware[-1] == "axes.middleware.AxesMiddleware"
+    assert settings.AUTHENTICATION_BACKENDS == [
+        "axes.backends.AxesStandaloneBackend",
+        "apps.accounts.backends.UsernameOrEmailBackend",
+    ]
+    assert settings.AXES_FAILURE_LIMIT == 5
+    assert settings.AXES_COOLOFF_TIME.total_seconds() == 15 * 60
+
+
+def test_invitation_ttl_env(load_settings):
+    assert load_settings(KEY).ACCOUNTS_INVITATION_TTL_DAYS == 7
+    settings = load_settings({**KEY, "DJANGO_ACCOUNTS_INVITATION_TTL_DAYS": "3"})
+    assert settings.ACCOUNTS_INVITATION_TTL_DAYS == 3
+
+
+def test_trusted_proxy_count_env_default_0(load_settings):
+    assert load_settings(KEY).ACCOUNTS_TRUSTED_PROXY_COUNT == 0
+    settings = load_settings({**KEY, "DJANGO_TRUSTED_PROXY_COUNT": "1"})
+    assert settings.ACCOUNTS_TRUSTED_PROXY_COUNT == 1
+
+
+def test_login_urls(load_settings):
+    settings = load_settings(KEY)
+    assert settings.LOGIN_URL == "accounts:login"
+    assert settings.LOGIN_REDIRECT_URL == "accounts:my_units"
+    assert settings.LOGOUT_REDIRECT_URL == "accounts:login"

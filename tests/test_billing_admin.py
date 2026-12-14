@@ -227,8 +227,8 @@ def test_billing_views_anonymous_redirect(client, sample, view):
 
 
 @pytest.mark.parametrize("view", ["generate", "allocation"])
-def test_billing_views_staff_without_perms_403(client, sample, django_user_model, view):
+def test_billing_views_staff_without_perms_403(client, sample, django_user_model, otp_login, view):
     user = django_user_model.objects.create_user("staff", password="x", is_staff=True)
-    client.force_login(user)
+    otp_login(client, user)
     url = generate_url() if view == "generate" else allocation_url(sample["chargetype"])
     assert client.get(url).status_code == 403
