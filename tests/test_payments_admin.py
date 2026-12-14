@@ -262,3 +262,11 @@ def test_report_pages_bad_params(admin_client, sample):
 def test_admin_index_links(admin_client, sample):
     page = admin_client.get(reverse("admin:index")).content.decode()
     assert reverse("admin:payments_payment_dashboard") in page
+
+
+def test_dashboard_links_reports(admin_client, sample, building):
+    page = admin_client.get(sample["urls"]["dashboard"]).content.decode()
+    assert "Платено за задълженията на месеца" in page
+    assert "Общо постъпления през месеца" in page
+    assert reverse("admin:expenses_expense_monthly_report") in page
+    assert reverse("admin:expenses_expense_cash_book") in page
