@@ -105,4 +105,3 @@ class ReceiptSettingsForm(forms.ModelForm):
     class Meta:
         model = ReceiptSettings
         fields = ("building", "prefix", "start_year", "start_number")
-

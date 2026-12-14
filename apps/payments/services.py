@@ -203,4 +203,3 @@ def allocate_units(unit_ids: Iterable[int]) -> list[AllocationResult]:
 def allocate_building(building: Building) -> list[AllocationResult]:
     ids = Unit.objects.filter(entrance__building=building).values_list("pk", flat=True)
     return allocate_units(ids)
-
