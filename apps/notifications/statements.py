@@ -179,8 +179,10 @@ def send_statements(
     for recipient in recipients:
         with transaction.atomic():
             # The user row is the lock that makes the "already sent" check hold at commit.
-            user = type(recipient.account.user).objects.select_for_update().get(
-                pk=recipient.account.user_id
+            user = (
+                type(recipient.account.user)
+                .objects.select_for_update()
+                .get(pk=recipient.account.user_id)
             )
             if not resend and _already_sent(user, year, month):
                 skipped += 1
