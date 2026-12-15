@@ -1,0 +1,1 @@
+{% autoescape off %}Месечно извлечение {{ period_label }}{% endautoescape %}

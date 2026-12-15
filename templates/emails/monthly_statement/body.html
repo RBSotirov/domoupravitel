@@ -1,0 +1,22 @@
+{% load accounts_money %}<!doctype html>
+<html lang="bg"><body>
+<h2>Месечно извлечение {{ period_label }} (към {{ as_of|date:"d.m.Y" }})</h2>
+{% for unit in units %}
+<h3>Обект {{ unit.label }}</h3>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Начислено общо</th><td>{{ unit.balance.charged|eur }}</td></tr>
+<tr><th>Платено общо</th><td>{{ unit.balance.paid|eur }}</td></tr>
+<tr><th>Дължимо</th><td>{{ unit.balance.due|eur }}</td></tr>
+<tr><th>Просрочено</th><td>{{ unit.balance.overdue|eur }}</td></tr>
+<tr><th>Аванс</th><td>{{ unit.balance.advance|eur }}</td></tr>
+</table>
+{% if unit.charges %}<p>Задължения за месеца:</p><ul>
+{% for name, due_date, amount in unit.charges %}<li>{{ name }} (падеж {{ due_date|date:"d.m.Y" }}): {{ amount|eur }}</li>
+{% endfor %}</ul>{% endif %}
+{% if unit.payments %}<p>Плащания за месеца:</p><ul>
+{% for paid_on, method, amount, cancelled in unit.payments %}<li>{{ paid_on|date:"d.m.Y" }} {{ method }}: {{ amount|eur }}{% if cancelled %} — анулирано{% endif %}</li>
+{% endfor %}</ul>{% endif %}
+{% endfor %}
+<p><a href="{{ my_units_url }}">Подробности</a></p>
+<p>Не искате такива писма? Изключете ги в <a href="{{ profile_url }}">профила си</a>.</p>
+</body></html>

@@ -136,3 +136,43 @@ def test_login_urls(load_settings):
     assert settings.LOGIN_URL == "accounts:login"
     assert settings.LOGIN_REDIRECT_URL == "accounts:my_units"
     assert settings.LOGOUT_REDIRECT_URL == "accounts:login"
+
+
+def test_email_defaults_safe(load_settings):
+    settings = load_settings({**KEY})
+    assert settings.EMAIL_HOST == ""
+    assert settings.EMAIL_TIMEOUT == 10
+    assert settings.PUBLIC_URL == ""
+    assert settings.NOTIFICATIONS_EMAIL_CONFIGURED is False
+
+
+@pytest.mark.parametrize(
+    ("env", "backend"),
+    [
+        ({"DJANGO_DEBUG": "1"}, "django.core.mail.backends.console.EmailBackend"),
+        ({}, "apps.notifications.backends.DisabledEmailBackend"),
+        (
+            {"EMAIL_HOST": "smtp.example.com", "DJANGO_DEFAULT_FROM_EMAIL": "a@example.com"},
+            "django.core.mail.backends.smtp.EmailBackend",
+        ),
+        # A host without a sender address is not "configured".
+        (
+            {"EMAIL_HOST": "smtp.example.com"},
+            "apps.notifications.backends.DisabledEmailBackend",
+        ),
+    ],
+)
+def test_email_backend_selection(load_settings, env, backend):
+    assert load_settings({**KEY, **env}).EMAIL_BACKEND == backend
+
+
+def test_tls_and_ssl_conflict(load_settings):
+    with pytest.raises(ImproperlyConfigured):
+        load_settings({**KEY, "EMAIL_USE_TLS": "1", "EMAIL_USE_SSL": "1"})
+
+
+def test_public_url_normalised_and_validated(load_settings):
+    settings = load_settings({**KEY, "DJANGO_PUBLIC_URL": " https://app.example.com/ "})
+    assert settings.PUBLIC_URL == "https://app.example.com"
+    with pytest.raises(ImproperlyConfigured):
+        load_settings({**KEY, "DJANGO_PUBLIC_URL": "app.example.com"})

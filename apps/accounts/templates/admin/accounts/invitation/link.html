@@ -8,5 +8,16 @@
     <button type="button" onclick="var i=document.getElementById('link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value)">Копирай</button>
   </p>
   <div style="max-width: 16rem">{{ qr }}</div>
+  {% if email_unavailable %}
+    <p>{{ email_unavailable }}</p>
+  {% else %}
+    <form method="post" action="{% url "admin:accounts_person_send_link" %}">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ raw_token }}">
+      <input type="hidden" name="purpose" value="{{ purpose_code }}">
+      <input type="hidden" name="person" value="{{ person_id }}">
+      <button type="submit">Изпрати по email до {{ email_to }}</button>
+    </form>
+  {% endif %}
   <p><a href="{% url "admin:registry_person_changelist" %}">Към лицата</a></p>
 {% endblock %}

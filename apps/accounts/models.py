@@ -18,6 +18,9 @@ class OwnerAccount(models.Model):
         verbose_name="лице",
     )
     created_at = models.DateTimeField("създаден на", auto_now_add=True)
+    email_announcements = models.BooleanField("Писма за нови обяви", default=True)
+    email_issues = models.BooleanField("Писма за моите сигнали", default=True)
+    email_statements = models.BooleanField("Месечно извлечение", default=True)
 
     class Meta:
         verbose_name = "Акаунт на собственик"
@@ -96,3 +99,13 @@ class Invitation(models.Model):
 
     def is_usable(self, now=None) -> bool:
         return self.state(now) == "active"
+
+
+class PasswordResetRequest(models.Model):
+    """Throttle rows for "forgot password": keyed hashes only, no IP, email or username."""
+
+    key_hash = models.CharField(max_length=64, db_index=True)
+    created_at = models.DateTimeField(db_index=True, default=timezone.now)
+
+    def __str__(self):
+        return f"reset-throttle {self.pk}"

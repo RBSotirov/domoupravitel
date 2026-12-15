@@ -10,6 +10,12 @@ urlpatterns = [
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("accounts/profile/", auth.profile, name="profile"),
     path("accounts/password/", auth.OwnerPasswordChangeView.as_view(), name="password_change"),
+    path("accounts/password/forgot/", auth.forgot_password, name="password_forgot"),
+    path(
+        "accounts/password/forgot/done/",
+        auth.forgot_password_done,
+        name="password_forgot_done",
+    ),
     path("accounts/invite/<str:token>/", links.invite_token, name="invite_token"),
     path("accounts/invite/", links.invite_accept, name="invite_accept"),
     path("accounts/reset/<str:token>/", links.reset_token, name="reset_token"),

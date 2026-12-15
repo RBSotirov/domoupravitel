@@ -11,6 +11,7 @@ from django.utils.html import format_html
 
 from apps.billing.services import BillingError, PreviewStaleError
 from apps.expenses.models import Expense
+from apps.notifications.config import public_url
 
 from . import notifications, services
 from .files import serve_upload
@@ -27,6 +28,14 @@ from .models import (
     Repair,
     RepairStatusChange,
 )
+
+NO_PUBLIC_URL_WARNING = "Писмата не са изпратени: липсва DJANGO_PUBLIC_URL."
+
+
+def _warn_no_public_url(request):
+    if not public_url():
+        messages.warning(request, NO_PUBLIC_URL_WARNING)
+
 
 STATE_LABELS = {"draft": "Чернова", "published": "Публикувана", "expired": "Изтекла"}
 
@@ -87,6 +96,8 @@ class AnnouncementAdmin(admin.ModelAdmin):
         messages.success(request, f"Публикувани: {published}.")
         if skipped:
             messages.warning(request, f"Пропуснати (вече изтекли): {skipped}.")
+        if published:
+            _warn_no_public_url(request)
 
     def save_model(self, request, obj, form, change):
         previous = None
@@ -102,6 +113,7 @@ class AnnouncementAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
         if obj.published_at is not None and previous is None:
             transaction.on_commit(lambda: notifications.announcement_published(obj))
+            _warn_no_public_url(request)
 
     def get_urls(self):
         custom = [
@@ -379,7 +391,8 @@ class IssueAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         note = form.cleaned_data.get("status_note", "")
-        services.save_issue_status(obj, user=request.user, note=note)
+        if services.save_issue_status(obj, user=request.user, note=note) is not None:
+            _warn_no_public_url(request)
 
     @admin.action(description="Създай ремонт от сигнала")
     def create_repair(self, request, queryset):

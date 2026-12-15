@@ -1,0 +1,8 @@
+{% extends "admin/registry/building/change_form.html" %}
+
+{% block object-tools-items %}
+  {{ block.super }}
+  {% if original and perms.notifications.send_statements %}
+    <li><a href="{% url 'admin:notifications_building_statements' original.pk %}">Месечни извлечения по email</a></li>
+  {% endif %}
+{% endblock %}

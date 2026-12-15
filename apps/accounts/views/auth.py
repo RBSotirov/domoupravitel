@@ -2,13 +2,16 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
-from django.shortcuts import render, resolve_url
+from django.shortcuts import redirect, render, resolve_url
 from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 
-from ..forms import LoginForm
+from .. import emails, security
+from ..forms import EmailChangeForm, ForgotPasswordForm, LoginForm, NotificationPrefsForm
 
 
 class OwnerLoginView(LoginView):
@@ -41,11 +44,54 @@ class OwnerPasswordChangeView(PasswordChangeView):
 
 
 @never_cache
+@sensitive_post_parameters("password")
 @login_required
 def profile(request):
     account = getattr(request.user, "owner_account", None)
-    context = {"person": account.person if account else None}
+    email_form = EmailChangeForm(request.user)
+    prefs_form = NotificationPrefsForm(instance=account) if account else None
+    if request.method == "POST":
+        which = request.POST.get("form")
+        if which == "email":
+            email_form = EmailChangeForm(request.user, request.POST)
+            if email_form.is_valid():
+                try:
+                    emails.change_email(request.user, email_form.cleaned_data["email"])
+                except ValueError:
+                    email_form.add_error("email", "Това е текущият email.")
+                else:
+                    messages.success(request, "Email-ът е сменен.")
+                    return redirect("accounts:profile")
+        elif which == "notifications":
+            if account is None:
+                raise PermissionDenied
+            prefs_form = NotificationPrefsForm(request.POST, instance=account)
+            if prefs_form.is_valid():
+                saved = prefs_form.save(commit=False)
+                saved.save(update_fields=list(prefs_form.fields))
+                messages.success(request, "Настройките за писма са запазени.")
+                return redirect("accounts:profile")
+    context = {
+        "person": account.person if account else None,
+        "email_form": email_form,
+        "prefs_form": prefs_form,
+    }
     return render(request, "accounts/profile.html", context)
+
+
+@never_cache
+@sensitive_post_parameters("identifier")
+def forgot_password(request):
+    form = ForgotPasswordForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        emails.request_password_reset(form.cleaned_data["identifier"], security.client_ip(request))
+        return redirect("accounts:password_forgot_done")
+    return render(request, "accounts/password_forgot.html", {"form": form})
+
+
+@never_cache
+def forgot_password_done(request):
+    return render(request, "accounts/password_forgot_done.html")
 
 
 def admin_login_redirect(request):
