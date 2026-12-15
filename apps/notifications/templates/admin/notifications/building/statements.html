@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <h1>{{ title }}: {{ original }}</h1>
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p><label><input type="checkbox" name="resend" value="1"{% if resend %} checked{% endif %}> Изпрати и на вече получилите</label></p>
+    <button type="submit" name="action" value="preview">Преглед</button>
+    {% if preview %}
+      <button type="submit" name="action" value="confirm">Изпрати</button>
+    {% endif %}
+  </form>
+  {% if preview %}
+    <h2>Получатели: {{ recipients|length }}</h2>
+    <table>
+      <thead><tr><th>Потребител</th><th>Email</th><th>Обекти</th><th></th></tr></thead>
+      <tbody>
+        {% for recipient in recipients %}
+          <tr>
+            <td>{{ recipient.account.user.get_username }}</td>
+            <td>{{ recipient.email }}</td>
+            <td>{% for unit in recipient.units %}{{ unit.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td>{% if recipient.already_sent %}вече изпратено{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  <p><a href="{% url 'admin:registry_building_change' original.pk %}">Към сградата</a></p>
+{% endblock %}

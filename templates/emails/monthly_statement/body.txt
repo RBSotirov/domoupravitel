@@ -1,0 +1,16 @@
+{% load accounts_money %}{% autoescape off %}Месечно извлечение {{ period_label }} (към {{ as_of|date:"d.m.Y" }})
+{% for unit in units %}
+Обект {{ unit.label }}
+  Начислено общо: {{ unit.balance.charged|eur }}
+  Платено общо: {{ unit.balance.paid|eur }}
+  Дължимо: {{ unit.balance.due|eur }}
+  Просрочено: {{ unit.balance.overdue|eur }}
+  Аванс: {{ unit.balance.advance|eur }}
+{% if unit.charges %}  Задължения за месеца:
+{% for name, due_date, amount in unit.charges %}    {{ name }} (падеж {{ due_date|date:"d.m.Y" }}): {{ amount|eur }}
+{% endfor %}{% endif %}{% if unit.payments %}  Плащания за месеца:
+{% for paid_on, method, amount, cancelled in unit.payments %}    {{ paid_on|date:"d.m.Y" }} {{ method }}: {{ amount|eur }}{% if cancelled %} — анулирано{% endif %}
+{% endfor %}{% endif %}{% endfor %}
+Подробности: {{ my_units_url }}
+
+Не искате такива писма? Изключете ги в профила си: {{ profile_url }}{% endautoescape %}

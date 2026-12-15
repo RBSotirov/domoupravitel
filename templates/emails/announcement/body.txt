@@ -1,0 +1,7 @@
+{% autoescape off %}Нова обява: {{ title }}
+
+{{ excerpt }}
+
+Прочетете я цялата: {{ url }}
+
+Не искате такива писма? Изключете ги в профила си: {{ profile_url }}{% endautoescape %}

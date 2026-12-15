@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -58,6 +59,7 @@ INSTALLED_APPS = [
     "django_otp.plugins.otp_static",
     "axes",
     "apps.accounts",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -139,6 +141,38 @@ ACCOUNTS_TRUSTED_PROXY_COUNT = _env_int("DJANGO_TRUSTED_PROXY_COUNT", 0)
 ACCOUNTS_INVITATION_TTL_DAYS = _env_int("DJANGO_ACCOUNTS_INVITATION_TTL_DAYS", 7)
 ACCOUNTS_PASSWORD_RESET_TTL_HOURS = 24
 ACCOUNTS_REMEMBER_ME_SECONDS = 14 * 24 * 3600
+
+# Outgoing email. Without EMAIL_HOST nothing goes out: console in DEBUG, otherwise a backend
+# that refuses (rows stay queued).
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = _env_int("EMAIL_PORT", 587)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = _env_bool("EMAIL_USE_TLS", False)
+EMAIL_USE_SSL = _env_bool("EMAIL_USE_SSL", False)
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("EMAIL_USE_TLS и EMAIL_USE_SSL не може да са включени едновременно.")
+EMAIL_TIMEOUT = _env_int("EMAIL_TIMEOUT", 10)
+# TODO: името и адресът на подателя — избира собственикът.
+_from_email = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "").strip()
+DEFAULT_FROM_EMAIL = _from_email or "noreply@localhost"
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# TODO: публичният адрес на приложението — избира собственикът. Празно = без писма с линкове.
+PUBLIC_URL = os.environ.get("DJANGO_PUBLIC_URL", "").strip().rstrip("/")
+if PUBLIC_URL:
+    _public = urlsplit(PUBLIC_URL)
+    if _public.scheme not in {"http", "https"} or not _public.netloc:
+        raise ImproperlyConfigured("DJANGO_PUBLIC_URL must look like https://host")
+
+NOTIFICATIONS_EMAIL_CONFIGURED = bool(EMAIL_HOST and _from_email)
+if NOTIFICATIONS_EMAIL_CONFIGURED:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+elif DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "apps.notifications.backends.DisabledEmailBackend"
+NOTIFICATIONS_MAX_ATTEMPTS = 5
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

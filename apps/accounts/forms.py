@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 
 from apps.billing.models import Period
 
+from .models import OwnerAccount
+
 
 class LoginForm(AuthenticationForm):
     remember_me = forms.BooleanField(required=False, label="Запомни ме")
@@ -78,3 +80,38 @@ class OwnerMonthForm(forms.Form):
         if (year, month) > (self.today.year, self.today.month):
             raise ValidationError("Месецът още не е започнал.")
         return year, month
+
+
+class ForgotPasswordForm(forms.Form):
+    identifier = forms.CharField(label="Потребителско име или имейл", max_length=254)
+
+
+class EmailChangeForm(forms.Form):
+    email = forms.EmailField(label="Нов email")
+    password = forms.CharField(
+        label="Текуща парола",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise ValidationError("Грешна парола.")
+        return password
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        if email.casefold() == self.user.email.casefold():
+            raise ValidationError("Това е текущият email.")
+        return email
+
+
+class NotificationPrefsForm(forms.ModelForm):
+    class Meta:
+        model = OwnerAccount
+        fields = ("email_announcements", "email_issues", "email_statements")

@@ -1,0 +1,8 @@
+{% autoescape off %}Статусът на Вашия сигнал "{{ title }}" е: {{ status }}.
+{% if public_reply %}
+Отговор от домоуправителя:
+{{ public_reply }}
+{% endif %}
+Сигналът: {{ url }}
+
+Не искате такива писма? Изключете ги в профила си: {{ profile_url }}{% endautoescape %}
