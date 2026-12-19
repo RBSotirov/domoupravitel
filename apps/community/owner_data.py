@@ -40,6 +40,7 @@ class OwnerRepair:
     building_name: str
     title: str
     description: str
+    status: str
     status_label: str
     estimated_cost: Decimal
     actual_cost: Decimal | None
@@ -58,6 +59,7 @@ class OwnerIssue:
     location: str
     title: str
     description: str
+    status: str
     status_label: str
     public_reply: str
     created_at: datetime
@@ -99,6 +101,7 @@ def owner_repair(repair: Repair) -> OwnerRepair:
         building_name=repair.building.name,
         title=repair.title,
         description=repair.description,
+        status=repair.status,
         status_label=repair.get_status_display(),
         estimated_cost=repair.estimated_cost,
         actual_cost=repair.actual_cost,
@@ -119,6 +122,7 @@ def owner_issue(issue: Issue) -> OwnerIssue:
         location=issue.location,
         title=issue.title,
         description=issue.description,
+        status=issue.status,
         status_label=issue.get_status_display(),
         public_reply=issue.public_reply,
         created_at=issue.created_at,

@@ -4,23 +4,24 @@
 {% block title %}Обект {{ unit }}{% endblock %}
 
 {% block content %}
-  <h1>Обект {{ unit }}</h1>
-  <p>{{ statement.building.name }}, {{ statement.building.address }}</p>
-  <p>
-    <a href="{% url "accounts:owner_statement_print" unit.pk %}">Печат на извлечението</a> ·
-    <a href="{% url "accounts:owner_building_report" statement.building.pk %}">Месечен отчет на сградата</a>
-  </p>
+  <a class="back" href="{% url "accounts:my_units" %}">← Моите обекти</a>
+  <div class="page-head">
+    <h1>Обект {{ unit }}</h1>
+    <a class="btn btn-secondary" href="{% url "accounts:owner_statement_print" unit.pk %}">Печат на извлечението</a>
+  </div>
+  <p class="muted">{{ statement.building.name }}, {{ statement.building.address }}</p>
+  <p><a href="{% url "accounts:owner_building_report" statement.building.pk %}">Месечен отчет на сградата</a></p>
   <h2>Извлечение към {{ statement.as_of|date:"d.m.Y" }}</h2>
   {% include "accounts/owner/includes/statement_table.html" %}
   <h2>Разписки за плащания в брой</h2>
-  <ul>
+  <ul class="list">
     {% for payment in receipts %}
       <li>
         <a href="{% url "accounts:owner_receipt" unit.pk payment.pk %}">Разписка № {{ payment.receipt_number }}</a>
         – {{ payment.paid_on|date:"d.m.Y" }}, {{ payment.amount|eur }}{% if payment.is_cancelled %} (анулирана){% endif %}
       </li>
     {% empty %}
-      <li>Няма разписки.</li>
+      <li class="muted">Няма разписки.</li>
     {% endfor %}
   </ul>
 {% endblock %}

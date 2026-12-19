@@ -2,13 +2,15 @@
 
 {% block title %}Вход – Домоуправител{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
   <h1>Вход</h1>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {% include "includes/form.html" %}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Вход</button>
+    <button class="btn-block" type="submit">Вход</button>
   </form>
   <p><a href="{% url "accounts:password_forgot" %}">Забравена парола?</a></p>
   <p><a href="{% url "accounts:privacy" %}">Поверителност</a></p>

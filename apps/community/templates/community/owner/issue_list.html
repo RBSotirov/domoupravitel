@@ -3,17 +3,20 @@
 {% block title %}Сигнали{% endblock %}
 
 {% block content %}
-  <h1>Сигнали</h1>
-  <p><a href="{% url "community:issue_new" %}">Нов сигнал</a></p>
-  <ul>
+  <div class="page-head">
+    <h1>Сигнали</h1>
+    {% if can_submit %}<a class="btn" href="{% url "community:issue_new" %}">Нов сигнал</a>{% endif %}
+  </div>
+  <ul class="list">
     {% for issue in issues %}
       <li>
-        <a href="{% url "community:issue_detail" issue.id %}">{{ issue.title }}</a> — {{ issue.status_label }}
-        <br><small>{{ issue.building_name }} · {{ issue.unit_label }} · {{ issue.created_at|date:"d.m.Y" }}</small>
-        {% if issue.public_reply %}<br>{{ issue.public_reply|linebreaksbr }}{% endif %}
+        <a class="title" href="{% url "community:issue_detail" issue.id %}">{{ issue.title }}</a>
+        <span class="badge badge-{{ issue.status }}">{{ issue.status_label }}</span>
+        <small class="meta">{{ issue.building_name }} · {{ issue.unit_label }} · {{ issue.created_at|date:"d.m.Y" }}</small>
+        {% if issue.public_reply %}<p style="margin: 0.5rem 0 0">{{ issue.public_reply|linebreaksbr }}</p>{% endif %}
       </li>
     {% empty %}
-      <li>Нямате подадени сигнали.</li>
+      <li class="empty">Нямате подадени сигнали.</li>
     {% endfor %}
   </ul>
 {% endblock %}

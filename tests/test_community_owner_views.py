@@ -145,10 +145,29 @@ def test_lists_anonymous_redirect(client, name):
     assert client.get(url(name)).status_code == 302
 
 
-def test_issue_new_without_units_404(client, django_user_model):
+def test_issue_new_without_units_explains(client, django_user_model):
     user = django_user_model.objects.create_user("lonely", password="x")
     client.force_login(user, backend=BACKEND)
-    assert client.get(url("issue_new")).status_code == 404
+    response = client.get(url("issue_new"))
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert "Към акаунта ви още няма свързан обект. Свържете се с домоуправителя." in content
+    assert '<form method="post" enctype' not in content
+    assert url("issue_new") not in client.get(url("issues")).content.decode()
+
+
+def test_issue_new_post_without_units_creates_nothing(client, django_user_model):
+    user = django_user_model.objects.create_user("lonely", password="x")
+    client.force_login(user, backend=BACKEND)
+    response = client.post(url("issue_new"), {"title": "Теч", "description": "Капе"})
+    assert response.status_code == 200
+    assert not Issue.objects.exists()
+
+
+def test_issue_new_with_unit_shows_form_and_link(client, world):
+    login(client, world)
+    assert '<form method="post" enctype' in client.get(url("issue_new")).content.decode()
+    assert url("issue_new") in client.get(url("issues")).content.decode()
 
 
 def test_lists_filter_by_owned_buildings(client, world, data):
@@ -341,4 +360,19 @@ def test_owner_keeps_own_issue_after_ownership_ends(client, world, data):
     Occupancy.objects.filter(unit=world["units"]["a"]).update(valid_to=date(2027, 6, 1))
     login(client, world)
     assert client.get(url("issue_detail", data["issue"])).status_code == 200
-    assert client.get(url("issue_new")).status_code == 404
+    response = client.get(url("issue_new"))
+    assert response.status_code == 200
+    assert "Към акаунта ви още няма свързан обект" in response.content.decode()
+
+
+@pytest.mark.parametrize("name", ["announcements", "repairs", "issues", "issue_new"])
+def test_community_pages_use_site_css(client, world, name):
+    login(client, world)
+    assert "css/site.css" in client.get(url(name)).content.decode()
+
+
+@pytest.mark.parametrize("name", ["announcement", "repair", "issue"])
+def test_community_detail_pages_use_site_css(client, world, data, name):
+    login(client, world)
+    content = client.get(url(f"{name}_detail", data[name])).content.decode()
+    assert "css/site.css" in content

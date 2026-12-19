@@ -4,25 +4,31 @@
 
 {% block content %}
   <h1>Профил</h1>
-  <p>Потребител: {{ user.get_username }}</p>
-  {% if person %}<p>Лице: {{ person.full_name }}</p>{% endif %}
-  <p>Email: {{ user.email|default:"няма" }}</p>
-  <p><a href="{% url "accounts:password_change" %}">Смяна на паролата</a></p>
-  <h2>Смяна на email</h2>
-  <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="form" value="email">
-    {{ email_form.as_p }}
-    <button type="submit">Смени email-а</button>
-  </form>
+  <section class="card">
+    <dl class="facts">
+      <dt>Потребител</dt><dd>{{ user.get_username }}</dd>
+      {% if person %}<dt>Лице</dt><dd>{{ person.full_name }}</dd>{% endif %}
+      <dt>Email</dt><dd>{{ user.email|default:"няма" }}</dd>
+    </dl>
+    <p><a href="{% url "accounts:password_change" %}">Смяна на паролата</a></p>
+  </section>
+  <section class="card">
+    <h2>Смяна на email</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form" value="email">
+      {% include "includes/form.html" with form=email_form %}
+      <button type="submit">Смени email-а</button>
+    </form>
+  </section>
   {% if prefs_form %}
-    <section id="notifications">
+    <section class="card" id="notifications">
       <h2>Писма</h2>
       <p>Поканите и линковете за нова парола се изпращат винаги.</p>
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="form" value="notifications">
-        {{ prefs_form.as_p }}
+        {% include "includes/form.html" with form=prefs_form %}
         <button type="submit">Запази</button>
       </form>
     </section>
@@ -30,8 +36,8 @@
   {% if user.is_staff %}
     <form method="post" action="{% url "accounts:otp_backup_codes" %}">
       {% csrf_token %}
-      <button type="submit">Нови резервни кодове за 2FA</button>
+      <button class="btn-secondary" type="submit">Нови резервни кодове за 2FA</button>
     </form>
   {% endif %}
-  <p><a href="{% url "accounts:privacy" %}">Поверителност</a></p>
+  <p style="margin-top: 1rem"><a href="{% url "accounts:privacy" %}">Поверителност</a></p>
 {% endblock %}

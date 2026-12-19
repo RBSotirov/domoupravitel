@@ -2,13 +2,15 @@
 
 {% block title %}Код за вход{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
   <h1>Код за вход</h1>
   <p>Въведете кода от приложението или резервен код.</p>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {% include "includes/form.html" %}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Продължи</button>
+    <button class="btn-block" type="submit">Продължи</button>
   </form>
 {% endblock %}

@@ -2,15 +2,17 @@
 
 {% block title %}Двуфакторна защита{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
   <h1>Двуфакторна защита (2FA)</h1>
   <p>Сканирайте кода с приложение за удостоверяване и въведете генерирания код.</p>
-  <div style="max-width: 16rem">{{ qr }}</div>
+  <div class="card" style="max-width: 16rem">{{ qr }}</div>
   <p>Ключ (ако не можете да сканирате): <code>{{ secret }}</code></p>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {% include "includes/form.html" %}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Потвърди</button>
+    <button class="btn-block" type="submit">Потвърди</button>
   </form>
 {% endblock %}
