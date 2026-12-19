@@ -3,18 +3,18 @@
 {% block title %}{{ issue.title }}{% endblock %}
 
 {% block content %}
-  <p><a href="{% url "community:issues" %}">← Сигнали</a></p>
+  <a class="back" href="{% url "community:issues" %}">← Сигнали</a>
   <h1>{{ issue.title }}</h1>
-  <dl>
+  <dl class="facts">
     <dt>Сграда</dt><dd>{{ issue.building_name }}</dd>
     <dt>Обект</dt><dd>{{ issue.unit_label }}</dd>
     <dt>Място</dt><dd>{{ issue.location }}</dd>
-    <dt>Статус</dt><dd>{{ issue.status_label }}</dd>
+    <dt>Статус</dt><dd><span class="badge badge-{{ issue.status }}">{{ issue.status_label }}</span></dd>
     <dt>Подаден</dt><dd>{{ issue.created_at|date:"d.m.Y" }}</dd>
   </dl>
-  <p>{{ issue.description|linebreaksbr }}</p>
+  <div class="card">{{ issue.description|linebreaksbr }}</div>
   {% if issue.has_photo %}
-    <p><img src="{% url "community:issue_photo" issue.id %}" alt="Снимка към сигнала" style="max-width: 100%;"></p>
+    <p><img src="{% url "community:issue_photo" issue.id %}" alt="Снимка към сигнала"></p>
   {% endif %}
   {% if issue.public_reply %}
     <h2>Отговор</h2>
@@ -24,7 +24,7 @@
     <p>Свързан ремонт: <a href="{% url "community:repair_detail" issue.repair.0 %}">{{ issue.repair.1 }}</a></p>
   {% endif %}
   <h2>История на статуса</h2>
-  <ul>
+  <ul class="list">
     {% for entry in issue.history %}
       <li>{{ entry.changed_at|date:"d.m.Y" }}: {{ entry.from_label }} → {{ entry.to_label }}</li>
     {% endfor %}

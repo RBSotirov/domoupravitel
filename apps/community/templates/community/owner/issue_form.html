@@ -2,12 +2,18 @@
 
 {% block title %}Нов сигнал{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
-  <p><a href="{% url "community:issues" %}">← Сигнали</a></p>
+  <a class="back" href="{% url "community:issues" %}">← Сигнали</a>
   <h1>Нов сигнал за повреда</h1>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Изпрати</button>
-  </form>
+  {% if form %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn-block" type="submit">Изпрати</button>
+    </form>
+  {% else %}
+    <p class="empty">Към акаунта ви още няма свързан обект. Свържете се с домоуправителя.</p>
+  {% endif %}
 {% endblock %}

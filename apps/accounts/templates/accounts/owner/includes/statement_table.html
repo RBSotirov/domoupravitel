@@ -1,4 +1,5 @@
 {% load accounts_money %}
+<div class="table-wrap">
 <table>
   <thead>
     <tr><th>Дата</th><th>Описание</th><th>Начислено</th><th>Платено</th><th>Салдо</th></tr>
@@ -29,3 +30,4 @@
     <tr><th colspan="4">Крайно салдо (положително = дълг, отрицателно = аванс)</th><td class="num">{{ statement.final_saldo|eur }}</td></tr>
   </tfoot>
 </table>
+</div>

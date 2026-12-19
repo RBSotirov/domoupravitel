@@ -93,14 +93,15 @@ def _own_issues(user):
 @login_required
 def issues(request):
     rows = [owner_data.owner_issue(i) for i in _own_issues(request.user)]
-    return render(request, "community/owner/issue_list.html", {"issues": rows})
+    context = {"issues": rows, "can_submit": owned_buildings(request.user).exists()}
+    return render(request, "community/owner/issue_list.html", context)
 
 
 @never_cache
 @login_required
 def issue_new(request):
     if not owned_buildings(request.user).exists():
-        raise Http404("Нямате свързани обекти.")
+        return render(request, "community/owner/issue_form.html", {"form": None})
     form = OwnerIssueForm(request.user, request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data

@@ -2,11 +2,13 @@
 
 {% block title %}Създаване на акаунт{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
   <h1>Създаване на акаунт</h1>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Създай акаунт</button>
+    {% include "includes/form.html" %}
+    <button class="btn-block" type="submit">Създай акаунт</button>
   </form>
 {% endblock %}

@@ -3,14 +3,14 @@
 {% block title %}{{ announcement.title }}{% endblock %}
 
 {% block content %}
-  <p><a href="{% url "community:announcements" %}">← Обяви</a></p>
+  <a class="back" href="{% url "community:announcements" %}">← Обяви</a>
   <h1>{{ announcement.title }}</h1>
-  <p><small>{{ announcement.building_name }} · {{ announcement.published_at|date:"d.m.Y" }}{% if announcement.expires_at %} · до {{ announcement.expires_at|date:"d.m.Y" }}{% endif %}</small></p>
-  <p>{{ announcement.body|linebreaksbr }}</p>
+  <p class="muted"><small>{{ announcement.building_name }} · {{ announcement.published_at|date:"d.m.Y" }}{% if announcement.expires_at %} · до {{ announcement.expires_at|date:"d.m.Y" }}{% endif %}</small></p>
+  <div class="card">{{ announcement.body|linebreaksbr }}</div>
   {% if announcement.has_attachment %}
     <p><a href="{% url "community:announcement_attachment" announcement.id %}">Прикачен файл</a></p>
     {% if announcement.attachment_is_image %}
-      <p><img src="{% url "community:announcement_attachment" announcement.id %}" alt="Прикачено изображение" style="max-width: 100%;"></p>
+      <p><img src="{% url "community:announcement_attachment" announcement.id %}" alt="Прикачено изображение"></p>
     {% endif %}
   {% endif %}
 {% endblock %}

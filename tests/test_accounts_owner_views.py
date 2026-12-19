@@ -312,3 +312,23 @@ def test_owner_pages_have_no_script_tag_except_print(client, world):
     login(client, world["accounts"]["a"])
     for name, url in page_urls(world).items():
         assert "<script" not in client.get(url).content.decode(), name
+
+
+@pytest.mark.parametrize(
+    "name", ["my_units", "owner_unit", "owner_building_report", "profile", "password_change"]
+)
+def test_owner_pages_use_site_css_and_menu(client, world, name):
+    login(client, world["accounts"]["a"])
+    urls = page_urls(world) | {
+        "profile": reverse("accounts:profile"),
+        "password_change": reverse("accounts:password_change"),
+    }
+    content = client.get(urls[name]).content.decode()
+    assert "css/site.css" in content and 'aria-current="page"' in content
+
+
+@pytest.mark.parametrize("name", ["owner_statement_print", "owner_receipt"])
+def test_print_pages_have_no_menu(client, world, name):
+    login(client, world["accounts"]["a"])
+    content = client.get(page_urls(world)[name]).content.decode()
+    assert "site.css" not in content and 'class="menu"' not in content

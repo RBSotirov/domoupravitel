@@ -2,11 +2,13 @@
 
 {% block title %}Нова парола{% endblock %}
 
+{% block main_class %} class="narrow"{% endblock %}
+
 {% block content %}
   <h1>Нова парола</h1>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Запиши паролата</button>
+    {% include "includes/form.html" %}
+    <button class="btn-block" type="submit">Запиши паролата</button>
   </form>
 {% endblock %}

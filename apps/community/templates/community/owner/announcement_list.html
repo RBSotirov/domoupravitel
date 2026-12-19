@@ -6,15 +6,15 @@
   <h1>Обяви</h1>
   {% for building_name, items in groups %}
     <h2>{{ building_name }}</h2>
-    <ul>
+    <ul class="list">
       {% for a in items %}
         <li>
-          {% if a.is_pinned %}📌 {% endif %}<a href="{% url "community:announcement_detail" a.id %}">{{ a.title }}</a>
-          <small>{{ a.published_at|date:"d.m.Y" }}</small>
+          {% if a.is_pinned %}📌 {% endif %}<a class="title" href="{% url "community:announcement_detail" a.id %}">{{ a.title }}</a>
+          <small class="meta">{{ a.published_at|date:"d.m.Y" }}</small>
         </li>
       {% endfor %}
     </ul>
   {% empty %}
-    <p>Няма активни обяви.</p>
+    <p class="empty">Няма активни обяви.</p>
   {% endfor %}
 {% endblock %}

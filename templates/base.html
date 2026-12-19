@@ -1,24 +1,24 @@
-<!doctype html>
+{% load static owner_nav %}<!doctype html>
 <html lang="bg">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}Домоуправител{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; padding: 1rem; }
-    main { max-width: 40rem; margin: 0 auto; }
-    nav a, nav button { margin-right: 1rem; }
-    nav form { display: inline; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
-    .num { text-align: right; }
-    .errorlist { color: #b00; }
-    .messages .error { color: #b00; }
-  </style>
+  <link rel="stylesheet" href="{% static "css/site.css" %}">
 </head>
 <body>
-  {% block nav %}{% endblock %}
-  <main>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <strong>Домоуправител</strong>
+        {% owner_building_name user as building_name %}
+        {% if building_name %}<span>{{ building_name }}</span>{% endif %}
+      </a>
+      {% block nav %}{% endblock %}
+    </div>
+  </header>
+  <main{% block main_class %}{% endblock %}>
     {% if messages %}
       <ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>
     {% endif %}

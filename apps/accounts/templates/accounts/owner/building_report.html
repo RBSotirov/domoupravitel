@@ -5,12 +5,13 @@
 
 {% block content %}
   <h1>Месечен отчет – {{ building.name }}</h1>
-  <form method="get">
-    {{ form.as_p }}
+  <form method="get" class="filter">
+    {% include "includes/form.html" %}
     <button type="submit">Покажи</button>
   </form>
   {% if report %}
-    <p>Период: {{ report.first|date:"d.m.Y" }} – {{ report.last|date:"d.m.Y" }}</p>
+    <p class="muted">Период: {{ report.first|date:"d.m.Y" }} – {{ report.last|date:"d.m.Y" }}</p>
+    <div class="table-wrap">
     <table>
       <thead>
         <tr><th>Фонд</th><th class="num">Салдо в началото</th><th class="num">Въведено начално салдо</th><th class="num">Събрано</th><th class="num">Разходи</th><th class="num">Салдо в края</th></tr>
@@ -42,6 +43,7 @@
         </tr>
       </tfoot>
     </table>
+    </div>
     <p>
       Начислено за периода: {{ report.charged|eur }} ·
       Платено за задълженията на месеца: {{ report.paid_for_period|eur }} ·

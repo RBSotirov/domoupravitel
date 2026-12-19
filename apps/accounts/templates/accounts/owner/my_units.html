@@ -7,23 +7,21 @@
   <h1>Моите обекти</h1>
   {% for group in groups %}
     <h2>{{ group.building.name }}</h2>
-    <table>
-      <thead>
-        <tr><th>Обект</th><th class="num">Дължимо</th><th class="num">Аванс</th><th class="num">Просрочено</th></tr>
-      </thead>
-      <tbody>
-        {% for unit, balance in group.rows %}
-          <tr>
-            <td><a href="{% url "accounts:owner_unit" unit.pk %}">{{ unit }}</a></td>
-            <td class="num">{{ balance.due|eur }}</td>
-            <td class="num">{{ balance.advance|eur }}</td>
-            <td class="num">{{ balance.overdue|eur }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p><a href="{% url "accounts:owner_building_report" group.building.pk %}">Месечен отчет на сградата</a></p>
+    <div class="cards">
+      {% for unit, balance in group.rows %}
+        <section class="card">
+          <h3>{{ unit }}</h3>
+          <dl class="amounts">
+            <dt>Дължимо</dt><dd>{{ balance.due|eur }}</dd>
+            <dt>Аванс</dt><dd>{{ balance.advance|eur }}</dd>
+            <dt>Просрочено</dt><dd{% if balance.overdue %} class="overdue"{% endif %}>{{ balance.overdue|eur }}</dd>
+          </dl>
+          <a class="btn" href="{% url "accounts:owner_unit" unit.pk %}">Извлечение</a>
+        </section>
+      {% endfor %}
+    </div>
+    <p style="margin-top: 1rem"><a href="{% url "accounts:owner_building_report" group.building.pk %}">Месечен отчет на сградата</a></p>
   {% empty %}
-    <p>Няма свързани обекти.</p>
+    <p class="empty">Няма свързани обекти.</p>
   {% endfor %}
 {% endblock %}

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h1>Домоуправител</h1>
-  <p>Управление на етажна собственост</p>
-  <p>
+  <section class="card">
+    <h1>Домоуправител</h1>
+    <p>Управление на етажна собственост</p>
     {% if user.is_authenticated %}
-      <a href="{% url "accounts:my_units" %}">Моите обекти</a>
+      <a class="btn" href="{% url "accounts:my_units" %}">Моите обекти</a>
     {% else %}
-      <a href="{% url "accounts:login" %}">Вход</a>
+      <a class="btn" href="{% url "accounts:login" %}">Вход</a>
     {% endif %}
-  </p>
+  </section>
 {% endblock %}
