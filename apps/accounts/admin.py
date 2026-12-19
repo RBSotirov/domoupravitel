@@ -8,7 +8,10 @@ from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
+from unfold.decorators import display
 
+from apps.adminui.bases import ModelAdmin, TabularInline
+from apps.adminui.display import INVITATION_STATE_COLORS, datetime_column
 from apps.notifications import config as email_config
 from apps.notifications.models import OutgoingEmail
 from apps.registry.admin import PersonAdmin
@@ -27,7 +30,7 @@ STATE_LABELS = {
 }
 
 
-class OwnerAccountInline(admin.TabularInline):
+class OwnerAccountInline(TabularInline):
     model = OwnerAccount
     extra = 0
     can_delete = False
@@ -110,7 +113,7 @@ class AccountsPersonAdmin(PersonAdmin):
             return None
         return self._link_response(request, issued, person, "accounts:invite_token")
 
-    @admin.action(description="Линк за нова парола", permissions=["invite"])
+    @admin.action(description="Създай линк за нова парола", permissions=["invite"])
     def create_password_reset_action(self, request, queryset):
         person = self._single_person(request, queryset)
         if person is None:
@@ -172,17 +175,23 @@ class AccountsPersonAdmin(PersonAdmin):
         return target
 
 
+invitation_created_column = datetime_column("created_at", "Създадена")
+invitation_expires_column = datetime_column("expires_at", "Изтича")
+
+
 @admin.register(Invitation)
-class InvitationAdmin(admin.ModelAdmin):
+class InvitationAdmin(ModelAdmin):
     list_display = (
         "person",
         "purpose",
         "email",
-        "created_at",
-        "expires_at",
+        invitation_created_column,
+        invitation_expires_column,
         "state_label",
         "created_by",
     )
+    list_filter = ("purpose",)
+    search_fields = ("person__full_name", "email")
     list_select_related = ("person", "created_by")
     exclude = ("token_hash",)
     actions = ("revoke_action",)
@@ -200,20 +209,23 @@ class InvitationAdmin(admin.ModelAdmin):
     def has_revoke_permission(self, request):
         return request.user.has_perm("accounts.change_invitation")
 
-    @admin.display(description="Състояние")
+    @display(description="Състояние", label=INVITATION_STATE_COLORS)
     def state_label(self, obj):
-        return STATE_LABELS[obj.state()]
+        state = obj.state()
+        return state, STATE_LABELS[state]
 
-    @admin.action(description="Отмени", permissions=["revoke"])
+    @admin.action(description="Отмени избраните покани", permissions=["revoke"])
     def revoke_action(self, request, queryset):
         revoked = sum(services.revoke(invitation, by=request.user) for invitation in queryset)
         self.message_user(request, f"Отменени линкове: {revoked}.")
 
 
 @admin.register(OwnerAccount)
-class OwnerAccountAdmin(admin.ModelAdmin):
+class OwnerAccountAdmin(ModelAdmin):
     fields = ("user", "person")
     list_display = ("user", "person", "units_count")
+    search_fields = ("user__username", "user__email", "person__full_name")
+    ordering = ("person__full_name",)
     list_select_related = ("user", "person")
     autocomplete_fields = ("user", "person")
 

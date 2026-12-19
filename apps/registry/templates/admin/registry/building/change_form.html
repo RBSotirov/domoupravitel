@@ -1,9 +1,9 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls %}
 
 {% block object-tools-items %}
   {{ block.super }}
   {% if original %}
-    <li><a href="{% url 'admin:registry_building_import_units' original.pk %}">Импорт на обекти от CSV</a></li>
+    {% url 'admin:registry_building_import_units' original.pk as import_url %}
+    {% include "unfold/helpers/tab_action.html" with title="Импорт на обекти от CSV" link=import_url %}
   {% endif %}
 {% endblock %}

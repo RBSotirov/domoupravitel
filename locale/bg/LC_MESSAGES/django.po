@@ -1,0 +1,50 @@
+# Bulgarian strings for django-unfold, which ships no translations.
+# Only msgids that Django's own catalog lacks are listed here.
+msgid ""
+msgstr ""
+"Project-Id-Version: domoupravitel\n"
+"Language: bg\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "All applications"
+msgstr "Всички модули"
+
+msgid "Apply Filters"
+msgstr "Приложи филтрите"
+
+msgid "Dark"
+msgstr "Тъмна"
+
+msgid "Light"
+msgstr "Светла"
+
+msgid "No data"
+msgstr "Няма данни"
+
+msgid "Reset filters"
+msgstr "Изчисти филтрите"
+
+msgid "Run"
+msgstr "Изпълни"
+
+msgid "Select action"
+msgstr "Изберете действие"
+
+msgid "Select action to run"
+msgstr "Изберете действие за изпълнение"
+
+msgid "Select value"
+msgstr "Изберете"
+
+msgid "System"
+msgstr "Системна"
+
+msgid "Toggle sidebar"
+msgstr "Покажи/скрий менюто"
+
+msgid "Welcome"
+msgstr "Здравейте"
+

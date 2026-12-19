@@ -5,3 +5,4 @@ whitenoise~=6.9.0
 django-axes~=8.0.0
 django-otp~=1.6.0
 qrcode~=8.0
+django-unfold~=0.110.1

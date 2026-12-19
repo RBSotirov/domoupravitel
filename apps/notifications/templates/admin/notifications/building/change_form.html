@@ -3,6 +3,7 @@
 {% block object-tools-items %}
   {{ block.super }}
   {% if original and perms.notifications.send_statements %}
-    <li><a href="{% url 'admin:notifications_building_statements' original.pk %}">Месечни извлечения по email</a></li>
+    {% url 'admin:notifications_building_statements' original.pk as statements_url %}
+    {% include "unfold/helpers/tab_action.html" with title="Месечни извлечения по email" link=statements_url %}
   {% endif %}
 {% endblock %}

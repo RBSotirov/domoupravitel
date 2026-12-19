@@ -1,57 +1,66 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
-
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
-  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-  &rsaquo; Табло
-</div>
-{% endblock %}
 
 {% block content %}
 <div id="content-main">
-  <h1>Табло</h1>
-  <form method="get">
+  {% include "adminui/includes/breadcrumbs.html" %}
+  {% include "adminui/includes/page_title.html" %}
+  <form method="get" class="adminui-form">
     {{ form.as_p }}
-    <input type="submit" value="Покажи">
+    <input type="submit" value="Покажи" class="adminui-button">
   </form>
   {% if report %}
     {% with m=report.report %}
-    <h2>{{ report.building }} – {{ report.period_label }}</h2>
-    <table>
-      <tbody>
-        <tr><th>Начислено</th><td>{{ report.charged|floatformat:2 }} €</td></tr>
-        <tr><th>Платено за задълженията на месеца</th>
-          <td>{{ report.paid_for_period|floatformat:2 }} € ({% if report.paid_for_period_pct is None %}—{% else %}{{ report.paid_for_period_pct }} %{% endif %})</td></tr>
-        <tr><th>Общо постъпления през месеца</th><td>{{ report.receipts|floatformat:2 }} €</td></tr>
-        <tr><th>Длъжници към {{ report.as_of|date:"d.m.Y" }}</th>
-          <td><a href="{% url 'admin:payments_payment_debtors' %}?building={{ report.building.pk }}&amp;as_of={{ report.as_of|date:'Y-m-d' }}">{{ report.debtors_count }}</a></td></tr>
-        <tr><th>Обща просрочена сума</th><td>{{ report.overdue_total|floatformat:2 }} €</td></tr>
-      </tbody>
-    </table>
-    <p class="help">Разпределенията към задълженията на този период към края на месеца ÷ начисленото за периода (най-много 100 %).</p>
-    <h2>Фондове към {{ m.last|date:"d.m.Y" }}</h2>
-    <table>
-      <thead><tr><th>Фонд</th><th>Салдо в началото</th><th>Събрано</th><th>Разходи</th><th>Салдо в края</th></tr></thead>
-      <tbody>
-        {% for row in m.rows %}
-          <tr><td>{{ row.fund }}</td><td>{{ row.opening|floatformat:2 }} €</td><td>{{ row.collected|floatformat:2 }} €</td><td>{{ row.expenses|floatformat:2 }} €</td><td>{{ row.closing|floatformat:2 }} €</td></tr>
-        {% endfor %}
-        <tr><td>Неразпределени аванси</td><td>{{ m.advances_opening|floatformat:2 }} €</td><td></td><td></td><td>{{ m.advances_closing|floatformat:2 }} €</td></tr>
-        <tr><th>Общо</th><th>{{ m.grand_opening|floatformat:2 }} €</th><th>{{ m.totals.collected|floatformat:2 }} €</th><th>{{ m.totals.expenses|floatformat:2 }} €</th><th>{{ m.grand_closing|floatformat:2 }} €</th></tr>
-      </tbody>
-    </table>
-    <p>
-      <a href="{% url 'admin:expenses_expense_monthly_report' %}?building={{ report.building.pk }}&amp;month={{ month }}">Месечен отчет</a> |
-      <a href="{% url 'admin:expenses_expense_cash_book' %}?building={{ report.building.pk }}&amp;date_from={{ m.first|date:'Y-m-d' }}&amp;date_to={{ m.last|date:'Y-m-d' }}">Книга на приходите и разходите</a>
-    </p>
+    <div class="adminui-section">
+      <h2>{{ report.building }} – {{ report.period_label }}</h2>
+      <div class="adminui-grid">
+        <div class="adminui-card">
+          <h3>Начислено</h3>
+          <div class="adminui-value">{{ report.charged|floatformat:2 }} €</div>
+        </div>
+        <div class="adminui-card">
+          <h3>Платено за задълженията на месеца</h3>
+          <div class="adminui-value">{{ report.paid_for_period|floatformat:2 }} €</div>
+          <div class="adminui-sub">({% if report.paid_for_period_pct is None %}—{% else %}{{ report.paid_for_period_pct }} %{% endif %})</div>
+        </div>
+        <div class="adminui-card">
+          <h3>Общо постъпления през месеца</h3>
+          <div class="adminui-value">{{ report.receipts|floatformat:2 }} €</div>
+        </div>
+        <div class="adminui-card">
+          <h3>Длъжници към {{ report.as_of|date:"d.m.Y" }}</h3>
+          <div class="adminui-value"><a href="{% url 'admin:payments_payment_debtors' %}?building={{ report.building.pk }}&amp;as_of={{ report.as_of|date:'Y-m-d' }}">{{ report.debtors_count }}</a></div>
+        </div>
+        <div class="adminui-card">
+          <h3>Обща просрочена сума</h3>
+          <div class="adminui-value">{{ report.overdue_total|floatformat:2 }} €</div>
+        </div>
+      </div>
+      <p class="help">Разпределенията към задълженията на този период към края на месеца ÷ начисленото за периода (най-много 100 %).</p>
+    </div>
+    <div class="adminui-section">
+      <h2>Фондове към {{ m.last|date:"d.m.Y" }}</h2>
+      <div class="adminui-scroll">
+        <table class="adminui-table">
+          <thead><tr><th>Фонд</th><th class="num">Салдо в началото</th><th class="num">Събрано</th><th class="num">Разходи</th><th class="num">Салдо в края</th></tr></thead>
+          <tbody>
+            {% for row in m.rows %}
+              <tr><td>{{ row.fund }}</td><td class="num">{{ row.opening|floatformat:2 }} €</td><td class="num">{{ row.collected|floatformat:2 }} €</td><td class="num">{{ row.expenses|floatformat:2 }} €</td><td class="num">{{ row.closing|floatformat:2 }} €</td></tr>
+            {% endfor %}
+            <tr><td>Неразпределени аванси</td><td class="num">{{ m.advances_opening|floatformat:2 }} €</td><td></td><td></td><td class="num">{{ m.advances_closing|floatformat:2 }} €</td></tr>
+            <tr><th>Общо</th><th class="num">{{ m.grand_opening|floatformat:2 }} €</th><th class="num">{{ m.totals.collected|floatformat:2 }} €</th><th class="num">{{ m.totals.expenses|floatformat:2 }} €</th><th class="num">{{ m.grand_closing|floatformat:2 }} €</th></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="adminui-actions">
+      <a class="adminui-button secondary" href="{% url 'admin:expenses_expense_monthly_report' %}?building={{ report.building.pk }}&amp;month={{ month }}">Месечен отчет</a>
+      <a class="adminui-button secondary" href="{% url 'admin:expenses_expense_cash_book' %}?building={{ report.building.pk }}&amp;date_from={{ m.first|date:'Y-m-d' }}&amp;date_to={{ m.last|date:'Y-m-d' }}">Книга на приходите и разходите</a>
+    </div>
     {% endwith %}
-    <p>
-      <a href="{% url 'admin:payments_payment_changelist' %}?building__id__exact={{ report.building.pk }}&amp;paid_month={{ month }}">Плащания за месеца</a>
-      {% if period %}| <a href="{% url 'admin:billing_charge_changelist' %}?period__id__exact={{ period.pk }}">Задължения за периода</a>{% endif %}
-    </p>
+    <div class="adminui-actions">
+      <a class="adminui-button secondary" href="{% url 'admin:payments_payment_changelist' %}?building__id__exact={{ report.building.pk }}&amp;paid_month={{ month }}">Плащания за месеца</a>
+      {% if period %}<a class="adminui-button secondary" href="{% url 'admin:billing_charge_changelist' %}?period__id__exact={{ period.pk }}">Задължения за периода</a>{% endif %}
+    </div>
   {% endif %}
 </div>
 {% endblock %}

@@ -11,6 +11,8 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
+from apps.adminui.bases import ModelAdmin
+from apps.adminui.display import bool_status_column, date_column, money_column
 from apps.billing.models import Period
 from apps.payments.forms import MonthForm, single_building
 
@@ -55,19 +57,29 @@ class SpentMonthFilter(admin.SimpleListFilter):
         return queryset.filter(spent_on__year=year, spent_on__month=month)
 
 
+spent_on_column = date_column("spent_on", "Дата на разхода")
+amount_column = money_column("amount", "Сума")
+cancelled_column = bool_status_column(
+    "is_cancelled",
+    "Статус",
+    true=("анулиран", "danger"),
+    false=("активен", "success"),
+)
+
+
 @admin.register(Expense)
-class ExpenseAdmin(admin.ModelAdmin):
+class ExpenseAdmin(ModelAdmin):
     list_display = (
-        "spent_on",
+        spent_on_column,
         "building",
         "fund",
         "category",
-        "amount",
+        amount_column,
         "method",
         "supplier",
         "document_number",
         "document_link",
-        "is_cancelled",
+        cancelled_column,
     )
     list_filter = ("building", "fund", "category", SpentMonthFilter, "is_cancelled")
     search_fields = ("supplier", "description", "document_number")
@@ -420,15 +432,23 @@ class ExpenseAdmin(admin.ModelAdmin):
 
 
 @admin.register(ExpenseCategory)
-class ExpenseCategoryAdmin(admin.ModelAdmin):
+class ExpenseCategoryAdmin(ModelAdmin):
     list_display = ("name", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+
+
+as_of_column = date_column("as_of", "Към дата")
+opening_amount_column = money_column("amount", "Сума")
 
 
 @admin.register(FundOpeningBalance)
-class FundOpeningBalanceAdmin(admin.ModelAdmin):
+class FundOpeningBalanceAdmin(ModelAdmin):
     form = FundOpeningBalanceForm
-    list_display = ("fund", "building", "as_of", "amount")
+    list_display = ("fund", "building", as_of_column, opening_amount_column)
     list_filter = ("fund__building",)
+    search_fields = ("fund__name",)
+    ordering = ("fund__building__name", "fund__name", "-as_of")
     list_select_related = ("fund__building",)
 
     def has_delete_permission(self, request, obj=None):
@@ -461,6 +481,7 @@ class FundOpeningBalanceAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReportSettings)
-class ReportSettingsAdmin(admin.ModelAdmin):
+class ReportSettingsAdmin(ModelAdmin):
     form = ReportSettingsForm
     list_display = ("building", "show_debtor_units")
+    ordering = ("building__name",)

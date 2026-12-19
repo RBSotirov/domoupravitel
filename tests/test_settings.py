@@ -176,3 +176,24 @@ def test_public_url_normalised_and_validated(load_settings):
     assert settings.PUBLIC_URL == "https://app.example.com"
     with pytest.raises(ImproperlyConfigured):
         load_settings({**KEY, "DJANGO_PUBLIC_URL": "app.example.com"})
+
+
+def test_unfold_before_admin(load_settings):
+    apps = load_settings(KEY).INSTALLED_APPS
+    assert apps.index("unfold") < apps.index("django.contrib.admin")
+    assert "apps.adminui" in apps
+
+
+def test_unfold_settings_import_safe(load_settings):
+    from django.utils.module_loading import import_string
+
+    unfold = load_settings(KEY).UNFOLD
+    assert unfold["SITE_TITLE"] == "Домоуправител"
+    assert unfold["SITE_HEADER"] == "Домоуправител"
+    dotted = [
+        unfold["SIDEBAR"]["navigation"],
+        unfold["DASHBOARD_CALLBACK"],
+        unfold["STYLES"][0],
+    ]
+    assert all(isinstance(path, str) for path in dotted)
+    assert all(callable(import_string(path)) for path in dotted)

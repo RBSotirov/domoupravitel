@@ -1,50 +1,43 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
-
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
-  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-  &rsaquo; Длъжници
-</div>
-{% endblock %}
 
 {% block content %}
 <div id="content-main">
-  <h1>Длъжници</h1>
-  <form method="get">
+  {% include "adminui/includes/breadcrumbs.html" %}
+  {% include "adminui/includes/page_title.html" %}
+  <form method="get" class="adminui-form">
     {{ form.as_p }}
-    <input type="submit" value="Покажи">
+    <input type="submit" value="Покажи" class="adminui-button">
   </form>
   {% if building %}
-    <p>
-      <a href="{% url 'admin:payments_payment_debtors_print' %}?building={{ building.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}" target="_blank">Версия за печат</a> |
-      <a href="{% url 'admin:payments_payment_debtors_csv' %}?building={{ building.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}">CSV</a>
-    </p>
-    <table>
-      <thead>
-        <tr><th>Обект</th><th>Собственици</th><th>Просрочена сума</th><th>Най-стар падеж</th><th>Дни закъснение</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for row in rows %}
-          <tr>
-            <td>{{ row.balance.unit }}</td>
-            <td>{{ row.owners|join:", " }}</td>
-            <td>{{ row.balance.overdue }} €</td>
-            <td>{{ row.balance.oldest_unpaid_due|date:"d.m.Y" }}</td>
-            <td>{{ row.balance.days_late }}</td>
-            <td>
-              <a href="{% url 'admin:payments_payment_add' %}?unit={{ row.balance.unit.pk }}">Въведи плащане</a> |
-              <a href="{% url 'admin:payments_payment_balance' %}?unit={{ row.balance.unit.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}">Извлечение</a>
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="6">Няма длъжници към {{ as_of|date:"d.m.Y" }}.</td></tr>
-        {% endfor %}
-      </tbody>
-      <tfoot><tr><th colspan="2">Общо</th><th>{{ total }} €</th><th colspan="3"></th></tr></tfoot>
-    </table>
+    <div class="adminui-actions">
+      <a class="adminui-button secondary" href="{% url 'admin:payments_payment_debtors_print' %}?building={{ building.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}" target="_blank">Версия за печат</a>
+      <a class="adminui-button secondary" href="{% url 'admin:payments_payment_debtors_csv' %}?building={{ building.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}">CSV</a>
+    </div>
+    <div class="adminui-scroll">
+      <table class="adminui-table">
+        <thead>
+          <tr><th>Обект</th><th>Собственици</th><th class="num">Просрочена сума</th><th>Най-стар падеж</th><th class="num">Дни закъснение</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.balance.unit }}</td>
+              <td>{{ row.owners|join:", " }}</td>
+              <td class="num">{{ row.balance.overdue }} €</td>
+              <td>{{ row.balance.oldest_unpaid_due|date:"d.m.Y" }}</td>
+              <td class="num">{{ row.balance.days_late }}</td>
+              <td>
+                <a href="{% url 'admin:payments_payment_add' %}?unit={{ row.balance.unit.pk }}">Въведи плащане</a> |
+                <a href="{% url 'admin:payments_payment_balance' %}?unit={{ row.balance.unit.pk }}&amp;as_of={{ as_of|date:'Y-m-d' }}">Извлечение</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6">Няма длъжници към {{ as_of|date:"d.m.Y" }}.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="2">Общо</th><th class="num">{{ total }} €</th><th colspan="3"></th></tr></tfoot>
+      </table>
+    </div>
   {% endif %}
 </div>
 {% endblock %}

@@ -8,6 +8,8 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 
+from apps.adminui.bases import ModelAdmin
+from apps.adminui.display import bool_status_column, date_column, money_column
 from apps.registry.models import Building
 
 from .calculator import CalculationError, allocate, is_due
@@ -32,11 +34,15 @@ def _warn_fund(request, fund):
         )
 
 
+min_monthly_column = money_column("min_monthly_per_unit", "Минимум на обект на месец")
+
+
 @admin.register(Fund)
-class FundAdmin(admin.ModelAdmin):
-    list_display = ("name", "building", "is_active", "min_monthly_per_unit", "min_check")
+class FundAdmin(ModelAdmin):
+    list_display = ("name", "building", "is_active", min_monthly_column, "min_check")
     list_filter = ("building", "is_active")
     search_fields = ("name",)
+    list_select_related = ("building",)
     readonly_fields = ("min_check_detail",)
 
     @admin.display(description="Минимум")
@@ -68,8 +74,13 @@ class FundAdmin(admin.ModelAdmin):
         return super().response_change(request, obj)
 
 
+charge_type_amount_column = money_column("amount", "Сума")
+charge_type_valid_from_column = date_column("valid_from", "Валидно от")
+charge_type_valid_to_column = date_column("valid_to", "Валидно до")
+
+
 @admin.register(ChargeType)
-class ChargeTypeAdmin(admin.ModelAdmin):
+class ChargeTypeAdmin(ModelAdmin):
     form = ChargeTypeAdminForm
     autocomplete_fields = ("units", "excluded_units", "entrance", "fund")
     list_display = (
@@ -79,10 +90,10 @@ class ChargeTypeAdmin(admin.ModelAdmin):
         "frequency",
         "amount_mode",
         "method",
-        "amount",
+        charge_type_amount_column,
         "scope",
-        "valid_from",
-        "valid_to",
+        charge_type_valid_from_column,
+        charge_type_valid_to_column,
         "is_active",
     )
     list_filter = ("building", "fund", "frequency", "is_active")
@@ -191,9 +202,18 @@ def _pivot(result):
     }
 
 
+period_closed_column = bool_status_column(
+    "is_closed",
+    "Статус",
+    true=("затворен", "danger"),
+    false=("отворен", "success"),
+)
+
+
 @admin.register(Period)
-class PeriodAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "is_closed", "charge_count")
+class PeriodAdmin(ModelAdmin):
+    list_display = ("__str__", period_closed_column, "charge_count")
+    list_filter = ("is_closed",)
     change_list_template = "admin/billing/period/change_list.html"
     actions = ("close_periods", "open_periods")
 
@@ -316,9 +336,21 @@ class PeriodAdmin(admin.ModelAdmin):
         return self._render_generate(request, form)
 
 
+charge_amount_column = money_column("amount", "Сума")
+charge_due_date_column = date_column("due_date", "Падеж")
+
+
 @admin.register(Charge)
-class ChargeAdmin(admin.ModelAdmin):
-    list_display = ("unit", "period", "charge_type", "fund", "amount", "due_date", "basis")
+class ChargeAdmin(ModelAdmin):
+    list_display = (
+        "unit",
+        "period",
+        "charge_type",
+        "fund",
+        charge_amount_column,
+        charge_due_date_column,
+        "basis",
+    )
     list_filter = (
         "period",
         "charge_type__fund",

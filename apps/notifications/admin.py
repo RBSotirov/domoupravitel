@@ -7,6 +7,8 @@ from django.urls import path, reverse
 from django.utils import timezone
 
 from apps.accounts.forms import OwnerMonthForm
+from apps.adminui.bases import ModelAdmin
+from apps.adminui.display import EMAIL_STATUS_COLORS, datetime_column, status_column
 from apps.registry.admin import BuildingAdmin
 from apps.registry.models import Building
 
@@ -14,10 +16,22 @@ from .models import OutgoingEmail
 from .services import deliver
 from .statements import StatementError, plan_statements, send_statements
 
+created_at_column = datetime_column("created_at", "Създадено")
+sent_at_column = datetime_column("sent_at", "Изпратено")
+email_status_column = status_column("status", "Статус", EMAIL_STATUS_COLORS)
+
 
 @admin.register(OutgoingEmail)
-class OutgoingEmailAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "kind", "status", "to_email", "subject", "attempts", "sent_at")
+class OutgoingEmailAdmin(ModelAdmin):
+    list_display = (
+        created_at_column,
+        "kind",
+        email_status_column,
+        "to_email",
+        "subject",
+        "attempts",
+        sent_at_column,
+    )
     list_filter = ("status", "kind")
     search_fields = ("to_email", "subject")
     actions = ("resend",)
@@ -37,7 +51,7 @@ class OutgoingEmailAdmin(admin.ModelAdmin):
     def has_resend_permission(self, request):
         return request.user.has_perm("notifications.change_outgoingemail")
 
-    @admin.action(description="Изпрати отново", permissions=["resend"])
+    @admin.action(description="Изпрати отново избраните писма", permissions=["resend"])
     def resend(self, request, queryset):
         if queryset.filter(has_secret=True).exists():
             self.message_user(

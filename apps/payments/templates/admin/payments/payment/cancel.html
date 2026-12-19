@@ -1,25 +1,17 @@
 {% extends "admin/base_site.html" %}
-{% load i18n admin_urls %}
-
-{% block breadcrumbs %}
-<div class="breadcrumbs">
-  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
-  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
-  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
-  &rsaquo; Анулиране
-</div>
-{% endblock %}
+{% load admin_urls %}
 
 {% block content %}
 <div id="content-main">
-  <h1>Анулиране на плащания</h1>
+  {% include "adminui/includes/breadcrumbs.html" %}
+  {% include "adminui/includes/page_title.html" %}
   <p>Анулираното плащане остава в историята. Разпределенията му се махат, а обектът се преразпределя.</p>
   <ul>
     {% for payment in payments %}
       <li>{{ payment }}{% if payment.receipt_number %} (разписка {{ payment.receipt_number }}){% endif %}{% if payment.is_cancelled %} – вече анулирано, ще се пропусне{% endif %}</li>
     {% endfor %}
   </ul>
-  <form method="post">
+  <form method="post" class="adminui-form">
     {% csrf_token %}
     {% for payment in payments %}
       <input type="hidden" name="{{ action_checkbox_name }}" value="{{ payment.pk }}">
@@ -27,8 +19,10 @@
     <input type="hidden" name="action" value="cancel_payments">
     <input type="hidden" name="apply" value="1">
     {{ form.as_p }}
-    <input type="submit" value="Анулирай">
-    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">Отказ</a>
+    <div class="adminui-actions">
+      <input type="submit" value="Анулирай" class="adminui-button">
+      <a href="{% url opts|admin_urlname:'changelist' %}" class="adminui-button secondary">Отказ</a>
+    </div>
   </form>
 </div>
 {% endblock %}

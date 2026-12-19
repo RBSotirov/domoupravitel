@@ -8,7 +8,17 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
+from unfold.decorators import display
 
+from apps.adminui.bases import ModelAdmin, TabularInline
+from apps.adminui.display import (
+    ANNOUNCEMENT_STATE_COLORS,
+    ISSUE_STATUS_COLORS,
+    REPAIR_STATUS_COLORS,
+    datetime_column,
+    money_column,
+    status_column,
+)
 from apps.billing.services import BillingError, PreviewStaleError
 from apps.expenses.models import Expense
 from apps.notifications.config import public_url
@@ -58,10 +68,21 @@ class AnnouncementStateFilter(admin.SimpleListFilter):
         return queryset
 
 
+published_at_column = datetime_column("published_at", "Публикувана на")
+expires_at_column = datetime_column("expires_at", "Изтича на")
+
+
 @admin.register(Announcement)
-class AnnouncementAdmin(admin.ModelAdmin):
+class AnnouncementAdmin(ModelAdmin):
     form = AnnouncementAdminForm
-    list_display = ("title", "building", "state_label", "is_pinned", "published_at", "expires_at")
+    list_display = (
+        "title",
+        "building",
+        "state_label",
+        "is_pinned",
+        published_at_column,
+        expires_at_column,
+    )
     list_filter = ("building", AnnouncementStateFilter)
     search_fields = ("title",)
     list_select_related = ("building",)
@@ -79,9 +100,10 @@ class AnnouncementAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         return ("attachment_link", "created_by") if obj else ()
 
-    @admin.display(description="Статус")
+    @display(description="Статус", label=ANNOUNCEMENT_STATE_COLORS)
     def state_label(self, obj):
-        return STATE_LABELS[obj.state(timezone.now())]
+        state = obj.state(timezone.now())
+        return state, STATE_LABELS[state]
 
     @admin.display(description="Прикачен файл")
     def attachment_link(self, obj):
@@ -90,7 +112,7 @@ class AnnouncementAdmin(admin.ModelAdmin):
         url = reverse("admin:community_announcement_attachment", args=[obj.pk])
         return format_html('<a href="{}" target="_blank">Файл</a>', url)
 
-    @admin.action(description="Публикувай")
+    @admin.action(description="Публикувай избраните обяви")
     def publish(self, request, queryset):
         published, skipped = services.publish_announcements(queryset, now=timezone.now())
         messages.success(request, f"Публикувани: {published}.")
@@ -134,7 +156,7 @@ class AnnouncementAdmin(admin.ModelAdmin):
         return serve_upload(announcement.attachment, download_name=f"announcement-{object_id}")
 
 
-class RepairStatusChangeInline(admin.TabularInline):
+class RepairStatusChangeInline(TabularInline):
     model = RepairStatusChange
     extra = 0
     fields = ("changed_at", "from_status", "to_status", "changed_by", "note")
@@ -154,20 +176,26 @@ class IssueStatusChangeInline(RepairStatusChangeInline):
     model = IssueStatusChange
 
 
+repair_status_column = status_column("status", "Статус", REPAIR_STATUS_COLORS)
+estimated_cost_column = money_column("estimated_cost", "Прогнозна цена")
+actual_cost_column = money_column("actual_cost", "Реална цена")
+
+
 @admin.register(Repair)
-class RepairAdmin(admin.ModelAdmin):
+class RepairAdmin(ModelAdmin):
     form = RepairAdminForm
     list_display = (
         "title",
         "building",
-        "status",
-        "estimated_cost",
+        repair_status_column,
+        estimated_cost_column,
         "linked_total",
-        "actual_cost",
+        actual_cost_column,
         "is_public",
         "charge_type_link",
     )
     list_filter = ("building", "status", "is_public")
+    search_fields = ("title", "description")
     list_select_related = ("building", "charge_type")
     filter_horizontal = ("expenses",)
     inlines = (RepairStatusChangeInline,)
@@ -340,11 +368,24 @@ class RepairAdmin(admin.ModelAdmin):
         return redirect("admin:community_repair_change", repair.pk)
 
 
+issue_status_column = status_column("status", "Статус", ISSUE_STATUS_COLORS)
+issue_created_column = datetime_column("created_at", "Подаден на")
+
+
 @admin.register(Issue)
-class IssueAdmin(admin.ModelAdmin):
+class IssueAdmin(ModelAdmin):
     form = IssueAdminForm
-    list_display = ("title", "building", "unit", "location", "status", "created_at", "repair")
+    list_display = (
+        "title",
+        "building",
+        "unit",
+        "location",
+        issue_status_column,
+        issue_created_column,
+        "repair",
+    )
     list_filter = ("building", "status")
+    search_fields = ("title", "description", "location", "unit__number")
     list_select_related = ("building", "unit__entrance", "repair")
     inlines = (IssueStatusChangeInline,)
     actions = ("create_repair",)

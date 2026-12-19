@@ -8,18 +8,21 @@ from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 
+from apps.adminui.bases import ModelAdmin, TabularInline
+from apps.adminui.display import date_column
+
 from .forms import OccupancyInlineFormSet, UnitImportUploadForm
 from .importers import import_units
 from .models import Building, Entrance, Occupancy, Person, Unit
 from .reports import ideal_share_report
 
 
-class EntranceInline(admin.TabularInline):
+class EntranceInline(TabularInline):
     model = Entrance
     extra = 0
 
 
-class OccupancyInline(admin.TabularInline):
+class OccupancyInline(TabularInline):
     model = Occupancy
     formset = OccupancyInlineFormSet
     extra = 0
@@ -34,7 +37,7 @@ class PersonOccupancyInline(OccupancyInline):
 
 
 @admin.register(Building)
-class BuildingAdmin(admin.ModelAdmin):
+class BuildingAdmin(ModelAdmin):
     list_display = ("name", "address", "eises_id", "ideal_shares")
     search_fields = ("name", "address")
     readonly_fields = ("ideal_shares",)
@@ -129,14 +132,15 @@ class BuildingAdmin(admin.ModelAdmin):
 
 
 @admin.register(Entrance)
-class EntranceAdmin(admin.ModelAdmin):
+class EntranceAdmin(ModelAdmin):
     list_display = ("name", "building")
     list_filter = ("building",)
-    search_fields = ("name",)
+    search_fields = ("name", "building__name")
+    list_select_related = ("building",)
 
 
 @admin.register(Unit)
-class UnitAdmin(admin.ModelAdmin):
+class UnitAdmin(ModelAdmin):
     list_display = (
         "number",
         "entrance",
@@ -148,21 +152,26 @@ class UnitAdmin(admin.ModelAdmin):
         "is_active",
     )
     list_filter = ("entrance__building", "entrance", "floor", "kind", "is_active")
-    search_fields = ("number",)
+    search_fields = ("number", "entrance__name")
     list_select_related = ("entrance__building",)
     inlines = [UnitOccupancyInline]
 
 
 @admin.register(Person)
-class PersonAdmin(admin.ModelAdmin):
+class PersonAdmin(ModelAdmin):
     list_display = ("full_name", "email", "phone")
-    search_fields = ("full_name", "email")
+    search_fields = ("full_name", "email", "phone")
     inlines = [PersonOccupancyInline]
 
 
+valid_from_column = date_column("valid_from", "Валидно от")
+valid_to_column = date_column("valid_to", "Валидно до")
+
+
 @admin.register(Occupancy)
-class OccupancyAdmin(admin.ModelAdmin):
-    list_display = ("unit", "person", "role", "valid_from", "valid_to", "fee_exempt")
+class OccupancyAdmin(ModelAdmin):
+    list_display = ("unit", "person", "role", valid_from_column, valid_to_column, "fee_exempt")
+    ordering = ("unit__entrance__building__name", "unit__number", "-valid_from")
     list_filter = ("role", "fee_exempt", "unit__entrance")
     search_fields = ("unit__number", "person__full_name")
     autocomplete_fields = ("unit", "person")
