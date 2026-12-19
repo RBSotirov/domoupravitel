@@ -24,6 +24,7 @@ urlpatterns = [
     path("accounts/2fa/verify/", otp.otp_verify, name="otp_verify"),
     path("accounts/2fa/backup-codes/", otp.otp_backup_codes, name="otp_backup_codes"),
     path("privacy/", pages.PrivacyView.as_view(), name="privacy"),
+    path("help/", pages.HelpView.as_view(), name="help"),
     path("my/", owner.my_units, name="my_units"),
     path("my/units/<int:unit_id>/", owner.owner_unit, name="owner_unit"),
     path(

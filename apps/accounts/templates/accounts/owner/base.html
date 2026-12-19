@@ -9,6 +9,7 @@
       <a href="{% url "community:announcements" %}"{% if page == "community:announcements" or page == "community:announcement_detail" %} aria-current="page"{% endif %}>Обяви</a>
       <a href="{% url "community:repairs" %}"{% if page == "community:repairs" or page == "community:repair_detail" %} aria-current="page"{% endif %}>Ремонти</a>
       <a href="{% url "community:issues" %}"{% if page == "community:issues" or page == "community:issue_new" or page == "community:issue_detail" %} aria-current="page"{% endif %}>Сигнали</a>
+      <a href="{% url "accounts:help" %}"{% if page == "accounts:help" %} aria-current="page"{% endif %}>Помощ</a>
       <a href="{% url "accounts:profile" %}"{% if page == "accounts:profile" or page == "accounts:password_change" %} aria-current="page"{% endif %}>Профил</a>
       <form method="post" action="{% url "accounts:logout" %}">
         {% csrf_token %}
