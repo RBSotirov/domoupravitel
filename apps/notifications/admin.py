@@ -16,7 +16,6 @@ from .models import OutgoingEmail
 from .services import deliver
 from .statements import StatementError, plan_statements, send_statements
 
-
 created_at_column = datetime_column("created_at", "Създадено")
 sent_at_column = datetime_column("sent_at", "Изпратено")
 email_status_column = status_column("status", "Статус", EMAIL_STATUS_COLORS)

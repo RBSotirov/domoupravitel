@@ -443,7 +443,8 @@ def home_data(
     return {"building": building, "units": units}
 
 
-def test_dashboard_numbers_match_sources(admin_client, home_data):
+def test_dashboard_numbers_match_sources(home_data, admin_client):
+    # home_data moves "now" to 2027; log in after that, or the session is already expired.
     building = home_data["building"]
     d = balances.dashboard(building, 2027, 6, TODAY)
     total_due = sum((b.due for b in balances.building_balances(building, TODAY)), D("0"))
