@@ -311,6 +311,21 @@ td ul { margin: 0.25rem 0 0; padding-left: 1.1rem; color: var(--muted); }
 .error-page { text-align: center; padding: 3rem 0; }
 .error-page .code { font-size: 3.5rem; font-weight: 700; color: var(--accent); line-height: 1; margin: 0 0 0.5rem; }
 
+/* Ръководства (/help/) */
+.guide section { margin-bottom: 1.25rem; }
+.guide h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+.guide ol, .guide ul { margin: 0 0 1rem; padding-left: 1.4rem; }
+.guide li { margin-bottom: 0.35rem; }
+
 @media print {
-  .site-header { display: none; }
+  .site-header, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  .guide { max-width: none; padding: 0; counter-reset: guide-section; }
+  .guide a { color: #000; }
+  .guide a[href]::after { content: " (" attr(href) ")"; }
+  .guide a[href^="#"]::after { content: ""; }
+  .guide h1, .guide h2, .guide h3 { color: #000; break-after: avoid; page-break-after: avoid; }
+  .guide section { break-inside: auto; }
+  .guide section > h2::before { counter-increment: guide-section; content: counter(guide-section) ". "; }
+  .guide li, .guide p { orphans: 3; widows: 3; }
 }

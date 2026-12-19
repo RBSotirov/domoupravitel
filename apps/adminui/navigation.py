@@ -62,6 +62,7 @@ def sidebar(request) -> list[dict]:
     if issues:
         issues["badge"] = ISSUES_BADGE
     index_url = reverse("admin:index")
+    help_url = reverse("admin_help")
 
     groups = {
         "Ежедневно": [
@@ -143,6 +144,7 @@ def sidebar(request) -> list[dict]:
             _list(request, "Потребители", "manage_accounts", "auth.User"),
             _list(request, "Групи", "groups", "auth.Group"),
         ],
+        "Ръководство": [_item("Помощ", "help", "admin_help", active=request.path == help_url)],
     }
     result = []
     for title, items in groups.items():

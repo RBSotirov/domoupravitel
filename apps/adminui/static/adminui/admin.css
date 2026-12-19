@@ -336,3 +336,37 @@ html.dark #content ul.messagelist li.warning {
   border-color: rgb(245 158 11 / 0.4);
   color: #fcd34d;
 }
+
+/* Ръководство за домоуправителя */
+#content .adminui-guide section { margin-bottom: 1.25rem; }
+#content .adminui-guide h2 { font-size: 1.15rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+#content .adminui-guide h3 { font-size: 1rem; font-weight: 600; margin: 1rem 0 0.25rem; }
+#content .adminui-guide p { margin: 0 0 0.75rem; }
+#content .adminui-guide ol { list-style: decimal; margin: 0 0 1rem; padding-left: 1.4rem; }
+#content .adminui-guide ul { list-style: disc; margin: 0 0 1rem; padding-left: 1.4rem; }
+#content .adminui-guide li { margin-bottom: 0.35rem; }
+
+@media print {
+  #nav-sidebar, #nav-sidebar-inner, #header, header, .adminui-breadcrumbs, .no-print {
+    display: none !important;
+  }
+  html, body, #page, #main, #content {
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+  }
+  #content .adminui-guide { counter-reset: guide-section; }
+  #content .adminui-guide a { color: #000; }
+  #content .adminui-guide a[href]::after { content: " (" attr(href) ")"; }
+  #content .adminui-guide a[href^="#"]::after { content: ""; }
+  #content .adminui-guide h1, #content .adminui-guide h2, #content .adminui-guide h3 {
+    color: #000;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  #content .adminui-guide section > h2::before {
+    counter-increment: guide-section;
+    content: counter(guide-section) ". ";
+  }
+}
