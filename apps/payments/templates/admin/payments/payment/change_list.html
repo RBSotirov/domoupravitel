@@ -1,8 +1,14 @@
 {% extends "admin/change_list.html" %}
 
-{% block object-tools-items %}
-  <li><a href="{% url 'admin:payments_payment_dashboard' %}">Табло</a></li>
-  <li><a href="{% url 'admin:payments_payment_debtors' %}">Длъжници</a></li>
-  <li><a href="{% url 'admin:payments_payment_balance' %}">Баланс на обект</a></li>
+{% comment %}
+Unfold puts the add link in the changelist's side toolbar, so the report links go to nav-global.
+{% endcomment %}
+{% block nav-global %}
   {{ block.super }}
+  {% url 'admin:payments_payment_dashboard' as dashboard_url %}
+  {% include "unfold/helpers/tab_action.html" with title="Табло" link=dashboard_url %}
+  {% url 'admin:payments_payment_debtors' as debtors_url %}
+  {% include "unfold/helpers/tab_action.html" with title="Длъжници" link=debtors_url %}
+  {% url 'admin:payments_payment_balance' as balance_url %}
+  {% include "unfold/helpers/tab_action.html" with title="Баланс на обект" link=balance_url %}
 {% endblock %}

@@ -1,7 +1,7 @@
 {% extends "admin/change_list.html" %}
-{% load i18n admin_urls %}
 
-{% block object-tools-items %}
-  <li><a href="{% url 'admin:billing_period_generate' %}">Начисли за месец</a></li>
+{% block nav-global %}
   {{ block.super }}
+  {% url 'admin:billing_period_generate' as generate_url %}
+  {% include "unfold/helpers/tab_action.html" with title="Начисли за месец" link=generate_url %}
 {% endblock %}

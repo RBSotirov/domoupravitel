@@ -1,9 +1,9 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls %}
 
 {% block object-tools-items %}
   {{ block.super }}
   {% if original and not original.charge_type_id %}
-    <li><a href="{% url 'admin:community_repair_allocate' original.pk %}">Разпредели като задължение</a></li>
+    {% url 'admin:community_repair_allocate' original.pk as allocate_url %}
+    {% include "unfold/helpers/tab_action.html" with title="Разпредели като задължение" link=allocate_url %}
   {% endif %}
 {% endblock %}

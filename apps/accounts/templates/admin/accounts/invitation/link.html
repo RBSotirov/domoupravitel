@@ -1,11 +1,14 @@
 {% extends "admin/base_site.html" %}
 
 {% block content %}
-  <h1>{{ purpose }} за {{ person }}</h1>
+<div id="content-main">
+  {% url "admin:registry_person_changelist" as persons_url %}
+  {% include "adminui/includes/breadcrumbs.html" with parent_url=persons_url parent_title="Лица" %}
+  <h1 class="adminui-title">{{ purpose }} за {{ person }}</h1>
   <p><strong>Линкът се показва само веднъж.</strong> Валиден до {{ expires_at|date:"d.m.Y H:i" }}.</p>
   <p>
     <input type="text" id="link" value="{{ link }}" readonly size="80" onclick="this.select()">
-    <button type="button" onclick="var i=document.getElementById('link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value)">Копирай</button>
+    <button type="button" class="adminui-button secondary" onclick="var i=document.getElementById('link');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value)">Копирай</button>
   </p>
   <div style="max-width: 16rem">{{ qr }}</div>
   {% if email_unavailable %}
@@ -16,8 +19,9 @@
       <input type="hidden" name="token" value="{{ raw_token }}">
       <input type="hidden" name="purpose" value="{{ purpose_code }}">
       <input type="hidden" name="person" value="{{ person_id }}">
-      <button type="submit">Изпрати по email до {{ email_to }}</button>
+      <button type="submit" class="adminui-button">Изпрати по email до {{ email_to }}</button>
     </form>
   {% endif %}
   <p><a href="{% url "admin:registry_person_changelist" %}">Към лицата</a></p>
+</div>
 {% endblock %}

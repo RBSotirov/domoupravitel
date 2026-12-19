@@ -42,6 +42,8 @@ ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
+    # unfold must come before django.contrib.admin: it swaps in its own admin site.
+    "unfold",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -60,6 +62,7 @@ INSTALLED_APPS = [
     "axes",
     "apps.accounts",
     "apps.notifications",
+    "apps.adminui",
 ]
 
 MIDDLEWARE = [
@@ -182,6 +185,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "bg"
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "Europe/Sofia"
 USE_I18N = True
 USE_TZ = True
@@ -209,6 +213,22 @@ if not DEBUG:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
     SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD", False)
     SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+
+# Admin theme (django-unfold). Literals and dotted paths only: nothing here may import app code.
+UNFOLD = {
+    "SITE_TITLE": "Домоуправител",
+    "SITE_HEADER": "Домоуправител",
+    "SITE_SYMBOL": "apartment",
+    "SITE_URL": "/",
+    "SHOW_LANGUAGES": False,
+    "STYLES": ["apps.adminui.assets.admin_css"],
+    "DASHBOARD_CALLBACK": "apps.adminui.dashboard.dashboard_callback",
+    "SIDEBAR": {
+        "show_search": False,
+        "show_all_applications": True,
+        "navigation": "apps.adminui.navigation.sidebar",
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -38,6 +38,7 @@ docker compose exec app python manage.py createsuperuser
 
 Сгради, входове, обекти, лица и кой какъв е в кой обект (`apps/registry`) се въвеждат от
 Django admin.
+Admin интерфейсът (django-unfold, навигация, табло): вж. `docs/admin-ui.md`.
 
 ```bash
 python manage.py import_units <building_id> обекти.csv [--dry-run]   # вж. docs/units-import.md

@@ -11,7 +11,10 @@ from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
+from unfold.decorators import display
 
+from apps.adminui.bases import ModelAdmin, TabularInline
+from apps.adminui.display import bool_status_column, date_column, fmt_money, money_column
 from apps.billing.models import Period
 from apps.registry.models import Unit
 
@@ -52,9 +55,9 @@ class PaidMonthFilter(admin.SimpleListFilter):
         return queryset.filter(paid_on__year=year, paid_on__month=month)
 
 
-class PaymentAllocationInline(admin.TabularInline):
+class PaymentAllocationInline(TabularInline):
     model = PaymentAllocation
-    fields = ("charge_period", "charge_type", "fund", "amount")
+    fields = ("charge_period", "charge_type", "fund", "amount_display")
     readonly_fields = fields
     extra = 0
     max_num = 0
@@ -91,21 +94,35 @@ class PaymentAllocationInline(admin.TabularInline):
     def fund(self, obj):
         return obj.charge.charge_type.fund
 
+    @admin.display(description="Сума")
+    def amount_display(self, obj):
+        return fmt_money(obj.amount)
+
+
+paid_on_column = date_column("paid_on", "Дата на плащане")
+amount_column = money_column("amount", "Сума")
+cancelled_column = bool_status_column(
+    "is_cancelled",
+    "Статус",
+    true=("анулирано", "danger"),
+    false=("активно", "success"),
+)
+
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
+class PaymentAdmin(ModelAdmin):
     form = PaymentAdminForm
     change_list_template = "admin/payments/payment/change_list.html"
     list_display = (
-        "paid_on",
+        paid_on_column,
         "unit",
-        "amount",
+        amount_column,
         "method",
         "receipt_number",
         "payer_text",
         "allocated_display",
         "advance_display",
-        "is_cancelled",
+        cancelled_column,
     )
     list_filter = ("building", "method", PaidMonthFilter, "is_cancelled")
     search_fields = ("receipt_number", "unit__number", "payer_name", "reference")
@@ -153,13 +170,13 @@ class PaymentAdmin(admin.ModelAdmin):
     def payer_text(self, obj):
         return obj.payer_display or "—"
 
-    @admin.display(description="Разпределено")
+    @display(description="Разпределено", formatting="price")
     def allocated_display(self, obj):
-        return "—" if obj.is_cancelled else (obj._allocated or ZERO)
+        return "—" if obj.is_cancelled else fmt_money(obj._allocated or ZERO)
 
-    @admin.display(description="Аванс")
+    @display(description="Аванс", formatting="price")
     def advance_display(self, obj):
-        return "—" if obj.is_cancelled else obj.amount - (obj._allocated or ZERO)
+        return "—" if obj.is_cancelled else fmt_money(obj.amount - (obj._allocated or ZERO))
 
     @admin.display(description="Разписка")
     def receipt_link(self, obj):
@@ -437,6 +454,7 @@ class PaymentAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReceiptSettings)
-class ReceiptSettingsAdmin(admin.ModelAdmin):
+class ReceiptSettingsAdmin(ModelAdmin):
     form = ReceiptSettingsForm
     list_display = ("building", "prefix", "start_year", "start_number")
+    ordering = ("building__name",)

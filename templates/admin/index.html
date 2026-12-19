@@ -1,25 +1,147 @@
 {% extends "admin/index.html" %}
+{% load accounts_money %}
+
+{% comment %}
+The admin home. `dashboard` (apps.adminui.dashboard.HomeData) is built by the unfold
+DASHBOARD_CALLBACK and only holds what this user may open. The default app list is dropped on
+purpose: the sidebar and its „All applications“ panel list every model.
+{% endcomment %}
 
 {% block content %}
-{% if perms.payments.view_payment %}
-<div class="module">
-  <h2>Плащания</h2>
-  <p>
-    <a href="{% url 'admin:payments_payment_dashboard' %}">Табло</a> |
-    <a href="{% url 'admin:payments_payment_debtors' %}">Длъжници</a> |
-    <a href="{% url 'admin:payments_payment_balance' %}">Баланс на обект</a>
-  </p>
+{% with d=dashboard %}
+<div class="adminui-home">
+    {% if d.building %}
+        <p class="adminui-muted">{{ d.building }} · месец {{ d.month_label }}</p>
+    {% endif %}
+
+    {% if d.buildings %}
+        <form method="get" class="adminui-selector">
+            <label for="adminui-building">Сграда</label>
+            <select name="building" id="adminui-building">
+                {% for b in d.buildings %}
+                    <option value="{{ b.pk }}"{% if b.pk == d.building.pk %} selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="adminui-button secondary">Покажи</button>
+        </form>
+    {% endif %}
+
+    {% if d.empty_reason %}
+        <div class="adminui-section">
+            <p>{{ d.empty_reason }}</p>
+            {% if perms.registry.add_building %}
+                <p><a class="adminui-button" href="{% url 'admin:registry_building_add' %}">Добави сграда</a></p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if d.actions %}
+        <div class="adminui-actions">
+            {% for action in d.actions %}
+                <a class="adminui-button" href="{{ action.url }}">
+                    <span class="material-symbols-outlined">{{ action.icon }}</span>
+                    {{ action.title }}
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if d.cards %}
+        <div class="adminui-grid">
+            {% for card in d.cards %}
+                <div class="adminui-card" data-card="{{ card.key }}">
+                    <h3>{{ card.title }}</h3>
+                    <div class="adminui-value">{{ card.value }}</div>
+                    {% if card.sub %}<div class="adminui-sub">{{ card.sub }}</div>{% endif %}
+                    {% if card.rows %}
+                        <div class="adminui-scroll">
+                            <table class="adminui-table">
+                                <tbody>
+                                    {% for name, amount in card.rows %}
+                                        <tr><td>{{ name }}</td><td class="num">{{ amount }}</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                    {% if card.link %}<a class="adminui-more" href="{{ card.link }}">Подробно</a>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if d.recent_payments is not None %}
+        <div class="adminui-section">
+            <h2>Последни плащания</h2>
+            {% if d.recent_payments %}
+                <div class="adminui-scroll">
+                    <table class="adminui-table">
+                        <thead>
+                            <tr><th>Дата</th><th>Обект</th><th class="num">Сума</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in d.recent_payments %}
+                                <tr>
+                                    <td><a href="{% url 'admin:payments_payment_change' payment.pk %}">{{ payment.paid_on|date:"d.m.Y" }}</a></td>
+                                    <td>{{ payment.unit }}</td>
+                                    <td class="num">{{ payment.amount|eur }}</td>
+                                    <td>
+                                        {% if payment.is_cancelled %}
+                                            {% include "unfold/helpers/label.html" with type="danger" text="анулирано" %}
+                                        {% else %}
+                                            {% include "unfold/helpers/label.html" with type="success" text="активно" %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="adminui-muted">Няма плащания.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if d.new_issues is not None %}
+        <div class="adminui-section">
+            <h2>Нови сигнали</h2>
+            {% if d.new_issues %}
+                <div class="adminui-scroll">
+                    <table class="adminui-table">
+                        <thead>
+                            <tr><th>Сигнал</th><th>Къде</th><th>Подаден на</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for issue in d.new_issues %}
+                                <tr>
+                                    <td><a href="{% url 'admin:community_issue_change' issue.pk %}">{{ issue.title }}</a></td>
+                                    <td>{% if issue.unit %}{{ issue.unit }}{% else %}{{ issue.location }}{% endif %}</td>
+                                    <td>{{ issue.created_at|date:"d.m.Y" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="adminui-muted">Няма нови сигнали.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if d.more_links %}
+        <div class="adminui-section">
+            <h2>Още</h2>
+            <div class="adminui-actions">
+                {% for link in d.more_links %}
+                    <a class="adminui-button secondary" href="{{ link.url }}">
+                        <span class="material-symbols-outlined">{{ link.icon }}</span>
+                        {{ link.title }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
 </div>
-{% endif %}
-{% if perms.expenses.view_expense and perms.payments.view_payment %}
-<div class="module">
-  <h2>Разходи и отчети</h2>
-  <p>
-    <a href="{% url 'admin:expenses_expense_monthly_report' %}">Месечен отчет</a> |
-    <a href="{% url 'admin:expenses_expense_cash_book' %}">Книга на приходите и разходите</a> |
-    <a href="{% url 'admin:expenses_expense_changelist' %}">Разходи</a>
-  </p>
-</div>
-{% endif %}
-{{ block.super }}
+{% endwith %}
 {% endblock %}
